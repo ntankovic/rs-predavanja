@@ -1,6 +1,6 @@
 ---
 title: "Komunikacija i udaljeni pozivi"
-version: "1.3"
+version: "1.4"
 subtitle: "Raspodijeljeni sustavi · Predavanje 03"
 author: "izv. prof. dr. sc. Nikola Tanković"
 institute: "Fakultet informatike Sveučilišta Jurja Dobrile u Puli"
@@ -29,7 +29,7 @@ Nastavnik želi **e-poštu kad stigne predaja**. Usluga e-pošte ponekad **satim
 | Mora li predaja čekati e-poštu? | [Ne: asinkrona poruka nakon prihvaćanja.]{.fragment fragment-index=2} |
 | Ista obavijest dvaput? | [Za e-poštu uglavnom bezopasno; za naplatu ili ocjenu nije.]{.fragment fragment-index=3} |
 
-[**Identifikator predaje u poruci** omogućuje prepoznati duplikat. Danas: kada je ponavljanje bezopasno i kako ga takvim učiniti.]{.fragment fragment-index=4}
+[**Identifikator predaje u poruci** omogućuje prepoznati duplikat. **U ovom predavanju:** kada ponovni pokušaj ne stvara drugi učinak (npr. drugu predaju) i kako to postići.]{.fragment fragment-index=4}
 
 ::: {.notes}
 - **Priča:** Zadatak iz 02 vodi ravno u današnju temu: ponovljena poruka.
