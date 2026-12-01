@@ -12,3 +12,5 @@ output/**
 !output/**/*.pdf
 output/qa/
 output/hr/qa/
+# Local preview copy of the Pages site (scripts/build_pages_index.py output/site).
+output/site/
