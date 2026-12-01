@@ -45,6 +45,7 @@ Agent suggestions from the Croatian Lecture 02 draft; none is lecturer-approved.
 | vertikalna / horizontalna raspodjela | vertical / horizontal distribution | By function vs replicas of the same function (van Steen & Tanenbaum) | provisional |
 | replika | replica | Copy of a service or data; Lecture 02 introduces service replicas | provisional |
 | raspoređivač opterećenja | load balancer | Keep English in parentheses on first use | provisional |
+| afinitet sesije | sticky sessions / session affinity | Load balancer sends one user's requests to the same replica; Lecture 02 | provisional |
 | monolit / raspodijeljeni monolit | monolith / distributed monolith | Single process and release; services that must be released together or share one database | provisional |
 | razgovorljivo sučelje | chatty interface | Many small calls for one user action | provisional |
 | P2P sustav, sudionik | peer-to-peer system, peer | Definition 2.5; „sudionik” for peer | provisional |

@@ -1,6 +1,6 @@
 ---
 title: "Foundations and system models"
-version: "5.6"
+version: "6.5"
 subtitle: "Distributed Systems · Lecture 01"
 author: "assoc. prof. Nikola Tankovic, PhD"
 institute: "Faculty of Informatics, Juraj Dobrila University of Pula"
@@ -801,7 +801,7 @@ For progress here: services recover, communication succeeds, and pending work is
 - Ask: why not reject every payment?
 :::
 
-## A system model makes assumptions explicit
+## A system model makes assumptions explicit {.model-practice}
 
 **Can we promise every valid submission will eventually be accepted if…**
 
@@ -812,6 +812,8 @@ For progress here: services recover, communication succeeds, and pending work is
 A **system model** states the behaviour allowed and the guarantees an algorithm may rely on.
 
 We make those assumptions explicit in three parts: **network, nodes, and timing**.
+
+Network and nodes say **which** faults can happen; timing says **how long** delays and pauses may last.
 
 ::: {.notes}
 - **Story:** Promises hold only under assumptions: we introduce the system model.
@@ -824,54 +826,104 @@ We make those assumptions explicit in three parts: **network, nodes, and timing*
 
 - No duplicates is an algorithm claim to establish, not supplied by the model.
 
+- Why timing is separate: network and node models say nothing about speed. The same fair-loss link and crash-recovery nodes can be synchronous (RTOS), partially synchronous (etcd) or asynchronous (Internet).
+
 - Next: network, nodes, timing.
 
 Sources: [Kleppmann, Distributed Systems](https://www.cl.cam.ac.uk/teaching/2122/ConcDisSys/dist-sys-notes.pdf).
 :::
 
-## Network assumptions: can messages get through?
+## Network assumptions: can messages get through? {.model-practice}
 
 **Start with the cut cable: does communication recover, or stay broken?**
 
 Retries help only if some later attempt can reach the receiver.
 
-| Communication assumption | Consequence for the portal |
-|:---|:---|
-| Messages may be lost, duplicated, or reordered | Handle repeated requests and changing arrival order. |
-| Continued retries eventually get through | Eventual delivery is possible, without a fixed deadline. |
-| A permanent partition blocks every attempt | Acceptance needing that communication cannot progress. |
+| Model | What the network may do | For a web application |
+|:---|:---|:---|
+| **Reliable link** | A message is received if and only if it is sent; order may change. | An idealization: we build it with retries and deduplication. |
+| **Fair-loss link** | Lose, duplicate or reorder; persistent retries eventually get through. | Handle repeated requests and changing arrival order; eventual delivery, without a fixed deadline. |
+| **Arbitrary link** | An attacker eavesdrops, modifies, forges, replays or blocks messages. | TLS (HTTPS) is required. |
+| **Network partition** | Some links block all messages for a long time or permanently. | Acceptance needing that communication cannot progress. |
 
-For our portal, we assume nobody alters or fakes messages in transit.
+: {tbl-colwidths="[27,38,35]"}
+
+**For a web application:** a fair-loss link; with HTTPS, nobody alters or fakes messages in transit. During a partition we keep safety, and progress waits for the link to recover.
 
 ::: {.notes}
-- **Story:** First model dimension: what the network may do to messages.
+- **Story:** First model dimension: what the network may do to messages. Three link models plus partitions.
+
+- **Summary:**
+  - Retries help only if some later attempt can get through.
+  - Reliable link: everything sent arrives, nothing forged; order not guaranteed.
+  - Fair-loss link: loss, duplicates and reordering; persistent retries eventually succeed.
+  - Arbitrary link: active attacker. Partition: some links block all messages for a long time or forever.
+  - For a web application: fair-loss with HTTPS; during a partition safety holds, progress waits for recovery.
 
 - Ask (30 s): can retries help if the route never recovers?
 
-- Fair loss: persistent retries between correct endpoints eventually succeed; no fixed deadline.
+- Models convert: fair-loss + retry + dedup → reliable; arbitrary + TLS → fair-loss, except blocking.
 
-- Reliable links: eventual delivery, no duplication/fabrication; ordering is separate.
+- Fair loss: persistent retries between correct endpoints eventually succeed; no fixed deadline.
 
 - Temporary partitions delay progress; permanent ones violate eventual communication.
 
 - Message duplication ≠ application retries; tampering excluded here.
 
-- Next: what if the receiving process crashes?
+- Next: examples for each model.
 
-Sources: [Kleppmann, Distributed Systems](https://www.cl.cam.ac.uk/teaching/2122/ConcDisSys/dist-sys-notes.pdf).
+Sources: [Kleppmann, Distributed Systems](https://www.cl.cam.ac.uk/teaching/2122/ConcDisSys/dist-sys-notes.pdf), section 2.3.
 :::
 
-## Three node-failure models
+## Network assumptions in practice {.example-slide .model-practice}
+
+**Where does each link model make sense?**
+
+| Model | When it makes sense | Example |
+|:---|:---|:---|
+| **Reliable link** | Someone below us already retries and deduplicates, and outages are short. | TCP within one connection. But TCP gives up after about a minute; a longer outage plus an application retry brings duplicates back. |
+| **Fair-loss link** | Whenever a message crosses a network and the sender keeps retrying. | The connection drops and a mobile app resends a payment: the server receives a duplicate. Email retries delivery for days (RFC 5321: usually at least 4–5 days). |
+| **Arbitrary link** | The public Internet: café Wi-Fi, other people's routers. | HTTPS (TLS) detects modified and forged messages, but cannot prevent blocking. |
+| **Network partition** | The link may never be repaired, or the device disappears. | A lost phone with unsynchronized photos: they never arrive. |
+
+: {tbl-colwidths="[22,32,46]"}
+
+**For a web application:** HTTPS over the Internet; loss and duplicates are possible, modification is not.
+
+::: {.notes}
+- **Story:** No theory without examples: each link model from real life.
+
+- **Summary:**
+  - Reliable link: TCP builds it with retries and deduplication, but only within one connection and until it gives up.
+  - Fair-loss link: the real network; an application retry after the connection drops creates a duplicate. Email retries for days.
+  - Arbitrary link: the public Internet; TLS reduces it to fair-loss, except for blocking.
+  - Partition: a lost device.
+  - For a web application: HTTPS, loss and duplicates yes, modification no.
+
+- Ask: which app last sent something twice for you?
+
+- TCP: dedup and ordering hold within a connection; a new connection is a new message to the application.
+
+- RFC 5321 (SMTP): give-up time usually at least 4–5 days.
+
+- Kleppmann: TCP usually gives up after roughly a minute, so the application needs its own retry and dedup.
+
+Sources: [Kleppmann, Distributed Systems](https://www.cl.cam.ac.uk/teaching/2122/ConcDisSys/dist-sys-notes.pdf), section 2.3; [RFC 5321, 4.5.4.1](https://www.rfc-editor.org/rfc/rfc5321#section-4.5.4.1).
+:::
+
+## Three node-failure models {.model-practice}
 
 **The service stops after accepting your project. What happens when it returns?**
 
-| Model | Example in our submission portal |
-|:---|:---|
-| **Crash-stop** | Stops permanently within the model; no recovery is assumed. Example: a worker dies, and surviving workers must finish without it. |
-| **Crash-recovery** | It restarts. Accepted records survive in durable storage; its in-memory queue is lost. |
-| **Byzantine** | A faulty service tells the student “accepted” and the teacher “not accepted”. |
+| Model | What the node may do | For a web application |
+|:---|:---|:---|
+| **Crash-stop** | Stops and never returns; no recovery is assumed. | A worker dies; surviving workers must finish without it. |
+| **Crash-recovery** | Stops and later restarts; keeps only what is on disk. | Accepted records survive in durable storage; the in-memory queue is lost. |
+| **Byzantine** | Deviates from the protocol: lies or contradicts itself. | A faulty service tells the student “accepted” and the teacher “not accepted”. |
 
-These describe allowed behaviour, not when others detect a failure.
+: {tbl-colwidths="[30,30,40]"}
+
+**For a web application:** crash-recovery. These describe allowed behaviour, not when others detect a failure.
 
 ::: {.notes}
 - **Story:** Second dimension: how components may fail.
@@ -887,6 +939,42 @@ These describe allowed behaviour, not when others detect a failure.
 - Alternative models, not stages; none implies immediate detection.
 
 Sources: [Kleppmann, Distributed Systems](https://www.cl.cam.ac.uk/teaching/2122/ConcDisSys/dist-sys-notes.pdf).
+:::
+
+## Which failure model when? {.example-slide .model-practice}
+
+**The deciding question: does the node come back, and does it need its state? May we trust it?**
+
+| Model | When it makes sense | Example |
+|:---|:---|:---|
+| **Crash-stop** | The node has no state worth keeping, or a new one replaces it. | MapReduce: the master reassigns a failed worker's tasks. A stateless instance behind a load balancer is replaced. |
+| **Crash-recovery** | The node keeps data that is still needed after a restart. | Databases: PostgreSQL replays its log (WAL) after a crash. etcd (Raft) writes its state to disk before replying. |
+| **Byzantine** | Participants do not trust each other; someone may cheat. | Bitcoin and public blockchains: anyone can participate. |
+
+: {tbl-colwidths="[28,32,40]"}
+
+**Untrusted clients do not call for Byzantine consensus:** the server validates every request.
+
+::: {.notes}
+- **Story:** The same three models, now in real systems: the choice depends on state and trust.
+
+- **Summary:**
+  - Crash-stop: replaceable stateless workers (MapReduce, instances behind a load balancer).
+  - Crash-recovery: anything that keeps data (databases with a WAL, etcd/Raft). Paxos and Raft assume exactly this model.
+  - Byzantine: participants without mutual trust (blockchain). Considerably more complex and slower algorithms.
+  - Untrusted browsers: validation on the server, not Byzantine consensus.
+
+- Ask: which model for a worker that only converts PDFs? And for the submissions database?
+
+- MapReduce: a failed worker is not waited for; its tasks are re-executed elsewhere.
+
+- Raft: current term, vote and log are written to disk before answering an RPC.
+
+- Kleppmann: Byzantine tolerance popular with blockchains; costlier than crash-recovery.
+
+- Next: etcd (crash-recovery) and Bitcoin (Byzantine) as detailed examples.
+
+Sources: [Kleppmann, Distributed Systems](https://www.cl.cam.ac.uk/teaching/2122/ConcDisSys/dist-sys-notes.pdf), sections 2.2, 2.3 and 6.1; [Dean and Ghemawat, MapReduce](https://research.google/pubs/mapreduce-simplified-data-processing-on-large-clusters/), section 3.3; [PostgreSQL, WAL](https://www.postgresql.org/docs/current/wal-intro.html); [Raft](https://raft.github.io/raft.pdf), figure 2.
 :::
 
 ## How long should the portal wait?
@@ -920,7 +1008,41 @@ As **system architects and developers**, we choose the timeout; we do not create
 Sources: [AWS Builders’ Library, Timeouts, retries, and backoff with jitter](https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/); [Kleppmann, Distributed Systems](https://www.cl.cam.ac.uk/teaching/2122/ConcDisSys/dist-sys-notes.pdf).
 :::
 
-## Timing models: what may we assume?
+## Timing models: what may we assume? {.model-practice}
+
+**No reply arrived: is the node slow, or has it crashed?**
+
+| Model | What we may assume about timing | For a web application |
+|:---|:---|:---|
+| **Synchronous** | Messages and processing always finish within a known bound Δ. | Silence longer than Δ means a crash; the timeout is reliable. |
+| **Asynchronous** | No bound on delay or processing speed. | The timeout is our choice; a slow and a crashed node look the same. |
+| **Partially synchronous** | The bound Δ holds after an unknown stabilization time. | Timeouts serve progress (retry, new leader), not safety. |
+
+: {tbl-colwidths="[27,38,35]"}
+
+**For a web application:**
+
+- **Safety → asynchronous model:** it must hold even when messages and pauses take unboundedly long.
+- **Progress → partially synchronous model:** we promise it only once delays stabilize.
+
+::: {.notes}
+- **Story:** We formalise timing: what we may assume about delays and processing speed. The same table as for network and nodes.
+
+- **Summary:**
+  - Synchronous: known delay bound. Asynchronous: no bound. Partially synchronous: the bound holds after an unknown stabilization time.
+  - Only in the synchronous model may silence mean a crash; otherwise slow and crashed nodes are indistinguishable.
+  - For a web application: safety without timing assumptions, progress under partial synchrony.
+
+- Δ = upper bound, not average. Asynchronous arrival may exceed chosen timeout.
+
+- The bound covers processing on the node too, not just the network (garbage-collection pause).
+
+- Next: the same models on a timeline.
+
+Sources: [Kleppmann, Distributed Systems](https://www.cl.cam.ac.uk/teaching/2122/ConcDisSys/dist-sys-notes.pdf), section 2.3.
+:::
+
+## Timing models on a timeline
 
 ![](assets/timing-models.en.svg){fig-alt="Send and receive points compared with a delay bound delta. A chosen timeout is not a guarantee. The partial-synchrony row shows eventual synchrony: after unknown stabilization, the bound continues to hold." height=400px}
 
@@ -929,7 +1051,7 @@ Internet congestion and process pauses motivate **partial synchrony**. It is a *
 **Goal: safety during disruption; progress after stabilization.**
 
 ::: {.notes}
-- **Story:** We formalise timing: what we may assume about delays.
+- **Story:** The same three models on a timeline: where the bound Δ is and when it holds.
 
 - Δ = upper bound, not average. Asynchronous arrival may exceed chosen timeout.
 
@@ -942,6 +1064,38 @@ Internet congestion and process pauses motivate **partial synchrony**. It is a *
 - Safety/progress are design obligations; timing models ≠ blocking/async APIs.
 
 Sources: [Kleppmann, Distributed Systems](https://www.cl.cam.ac.uk/teaching/2122/ConcDisSys/dist-sys-notes.pdf).
+:::
+
+## Timing models in practice {.example-slide .model-practice}
+
+**Where does each timing model make sense?**
+
+| Model | When it makes sense | Example |
+|:---|:---|:---|
+| **Synchronous** | Hardware and OS guarantee deadlines, and every component is under our control. | Embedded systems with a real-time operating system (RTOS). Rare in distributed systems. |
+| **Asynchronous** | Safety must not depend on time; nobody controls the delays. | The Web and mobile clients. Even inside a datacenter, packets have been delayed for over a minute. |
+| **Partially synchronous** | Progress needs timeouts (e.g. leader election), and the network is mostly stable. | etcd (Raft): safety without timing assumptions, progress once delays settle. |
+
+: {tbl-colwidths="[22,36,42]"}
+
+**Pauses break synchrony even without the network:** during a garbage-collection (GC) pause, other nodes may declare a live process dead.
+
+::: {.notes}
+- **Story:** We tie the timing models to systems students know.
+
+- **Summary:**
+  - Synchronous: only with hardware and RTOS guarantees; most distributed systems lack them.
+  - Asynchronous: the Web and mobile clients; even inside a datacenter, packet delays over a minute are documented.
+  - Partially synchronous: Paxos/Raft, etcd; timeouts serve progress, not safety.
+  - Process pauses (GC, scheduling, swap) also break synchrony.
+
+- Ask: why must etcd not conclude “the leader is dead” just because a timeout expired?
+
+- Raft: safety does not depend on timing; availability does (broadcastTime ≪ electionTimeout).
+
+- Kleppmann: a stop-the-world GC on a large heap can last minutes.
+
+Sources: [Kleppmann, Distributed Systems](https://www.cl.cam.ac.uk/teaching/2122/ConcDisSys/dist-sys-notes.pdf), sections 2.3 and 6.1; [Raft](https://raft.github.io/raft.pdf), section 5.6.
 :::
 
 ## etcd: only one client creates the key {.example-slide .system-example}
@@ -972,6 +1126,31 @@ Sources: [Kleppmann, Distributed Systems](https://www.cl.cam.ac.uk/teaching/2122
 - Ask what survives when minority progress stops: safety.
 
 Sources: [etcd API guarantees](https://etcd.io/docs/v3.6/learning/api_guarantees/); [failure modes](https://etcd.io/docs/v3.6/op-guide/failures/); [Raft paper](https://raft.github.io/raft.pdf).
+:::
+
+## etcd: how read-then-write fails {.example-slide}
+
+![](assets/etcd-create.en.svg){fig-alt="Left: clients A and B read key k, both see it is missing, both write it; B overwrites A and both believe they created the key. Right: each client sends one transaction, if k is absent then write; A succeeds, B fails and receives A's value." height=430px}
+
+The fix is not a slower client or a longer timeout, but **one atomic step** on the server.
+
+::: {.notes}
+- **Story:** We illustrate the invariant from the previous slide: same goal, two ways, one fails.
+
+- **Summary:**
+  - Read-then-write: GET then PUT as two calls. Between the read and the write, the other client reads the same state (race window); both PUTs succeed, B overwrites A, both believe they created the key.
+  - Create-if-absent: one transaction (compare that the key is absent, then write, else read). A succeeds; B gets “failed” and the existing value.
+  - The fix is an atomic step on the server, not timing or luck.
+
+- Ask: how large must the race window be for this to happen? (Any size; retries make it likely.)
+
+- The same race as the submission retry (A and B), just with two clients.
+
+- etcd: Txn comparing create_revision(k) = 0, Then Put, Else Get; the reply carries a succeeded flag.
+
+- Without an atomic step in a database: a UNIQUE key or locking; covered in the transactions lecture.
+
+Sources: [etcd v3.6, API guarantees](https://etcd.io/docs/v3.6/learning/api_guarantees/); [etcd v3.6, KV API: Transaction](https://etcd.io/docs/v3.6/learning/api/).
 :::
 
 ## Cassandra: choose what a reply promises {.example-slide .system-example .dense-table}

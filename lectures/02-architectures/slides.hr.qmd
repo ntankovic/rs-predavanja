@@ -1,6 +1,6 @@
 ---
 title: "Arhitekture i granice usluga"
-version: "1.8"
+version: "2.4"
 subtitle: "Raspodijeljeni sustavi · Predavanje 02"
 author: "izv. prof. dr. sc. Nikola Tanković"
 institute: "Fakultet informatike Sveučilišta Jurja Dobrile u Puli"
@@ -146,7 +146,7 @@ Izvori: [van Steen and Tanenbaum, Distributed Systems, pogl. 2](https://www.dist
 
 ![](assets/vertical-horizontal.hr.svg){fig-alt="Vertikalno: sučelje, usluga predaje i baza na tri računala. Horizontalno: raspoređivač opterećenja i tri replike usluge predaje." height=380px}
 
-**Replike povećavaju kapacitet samo ako ne drže stanje koje druge ne vide.**
+**Replike dijele posao ako svaki zahtjev nađe stanje koje treba:** u zajedničkoj pohrani ili, uz afinitet sesije (sticky sessions), na istoj replici, ali samo dok ta replika ne padne.
 
 ::: {.notes}
 - **Priča:** Dva načina kako posao rasporediti na više računala.
@@ -154,6 +154,10 @@ Izvori: [van Steen and Tanenbaum, Distributed Systems, pogl. 2](https://www.dist
 - Vertikalno: različite funkcije na različitim računalima. Horizontalno: replike iste funkcije; to je horizontalno skaliranje (scale out) iz 01.
 
 - Pitati: replika 1 pamti u memoriji da je predaja u tijeku, sljedeći zahtjev stigne na repliku 2. Što zna replika 2? Očekivano: ništa; stanje mora biti u zajedničkoj bazi ili usklađeno (predavanje 06).
+
+- Afinitet sesije (sticky sessions): raspoređivač šalje istog korisnika na istu repliku, pa stanje sesije smije biti u memoriji. Cijena: pad replike briše sesije (ispad s oporavkom), opterećenje je neravnomjerno, izdanja i smanjivanje broja replika prekidaju sesije.
+
+- Pitati: replika 1 pamti predaju u tijeku i padne. Što pomaže sticky session? Očekivano: ništa; prihvaćena predaja mora biti u zajedničkoj bazi. Stanje koje trebaju i drugi korisnici (prihvaćena predaja, rok) uvijek je zajedničko.
 
 Izvori: [van Steen and Tanenbaum, Distributed Systems, pogl. 2](https://www.distributed-systems.net/index.php/books/ds4/).
 :::
@@ -169,6 +173,8 @@ Izvori: [van Steen and Tanenbaum, Distributed Systems, pogl. 2](https://www.dist
 
 **Monolit je često razuman početak. Problem nastaje kad dijelovi imaju različite zahtjeve ili kad ga razvija mnogo timova.**
 
+Monolit s bazom već je raspodijeljen: **jedna granica izdanja, ali dvije granice ispada.**
+
 ::: {.notes}
 - **Priča:** Prva verzija portala je monolit; on nije pogreška nego odluka s cijenom.
 
@@ -177,6 +183,14 @@ Izvori: [van Steen and Tanenbaum, Distributed Systems, pogl. 2](https://www.dist
 - Resursi i ispadi često se rješavaju zasebnim radnim procesom (worker) i redom poslova; timovi su razlog koji se tehnički teško zaobilazi (Conwayev zakon).
 
 - Svi moduli dijele istu granicu ispada; to vodi do pitanja granice.
+
+- Baza je zaseban proces preko mreže: „lokalni poziv” vrijedi samo između modula. Jedna transakcija obuhvaća sve module zato što postoji jedna baza, ne zato što postoji jedan proces.
+
+- Pitati: što ako istekne timeout na COMMIT? Očekivano: ishod nepoznat, transakcija je možda potvrđena (povijesti A–C iz predavanja 01).
+
+- Logika u bazi (UNIQUE, strani ključevi, okidači) je aplikacijska logika u drugom procesu; UNIQUE je create-if-absent s etcd slajda.
+
+- Transakcije serijaliziraju samo sukobe nad istim podacima; ostalo teče paralelno (PostgreSQL MVCC: čitanja ne blokiraju upise). Blokiranje preko više baza (2PC) dolazi u predavanju o transakcijama.
 :::
 
 ## Usluga i granica usluge {.visual-definitions}
@@ -329,10 +343,12 @@ Izvori: [Dean, LADIS 2009](https://www.cs.cornell.edu/projects/ladis2009/talks/d
 - Usluga predaje mora **pitati za rok** ili **čuvati kopiju**.
 - Pravilo preko dvije usluge više nije jedna transakcija u bazi (predavanje 09).
 
-**Prečac: sve usluge na zajedničkoj bazi.**
+::: {.common-mistake}
+**⚠️ Česta greška: sve usluge na zajedničkoj bazi.**
 
 - Promjena jedne tablice ruši više usluga; usluge se izdaju zajedno.
 - Rezultat: **raspodijeljeni monolit (distributed monolith)**, troškovi raspodjele bez njezinih koristi.
+:::
 
 ::: {.notes}
 - **Priča:** Treća cijena: podaci i pravila koji su bili u jednoj bazi sada su raspodijeljeni.
@@ -421,7 +437,7 @@ Izvori: [BEP 3](https://www.bittorrent.org/beps/bep_0003.html); [BEP 5](https://
 
 **Službena predaja projekta:**
 
-- [Nastavnik preuzima projekt i kad je student isključio računalo.]{.fragment fragment-index=1}
+- [Nastavnik **mora moći** preuzeti projekt i kad je student isključio računalo. U P2P-u projekt postoji samo dok ga netko nudi.]{.fragment fragment-index=1}
 - [Netko mora **jamčiti** da je predaja zabilježena prije roka.]{.fragment fragment-index=2}
 - [Sudionici nisu pouzdani svjedoci: treba **pouzdano mjesto odlučivanja**.]{.fragment fragment-index=3}
 
@@ -431,6 +447,8 @@ Izvori: [BEP 3](https://www.bittorrent.org/beps/bep_0003.html); [BEP 5](https://
 - **Priča:** Primjenjujemo P2P na naš portal i otkrivamo zašto postoji poslužitelj.
 
 - Najprije pitati studente, zatim otkrivati razloge.
+
+- Prva stavka je zahtjev, ne svojstvo P2P-a: P2P ga ne ispunjava jer projekt nestaje kad ga nitko ne nudi (izmjena sudionika, churn). Kopije kod drugih studenata ne pomažu: tko jamči da ih čuvaju i da nisu izmijenjene?
 
 - Zaključak: jamstva (dostupnost zapisa, dokaz vremena) traže pouzdano mjesto; P2P je dobar za distribuciju velikih podataka.
 :::

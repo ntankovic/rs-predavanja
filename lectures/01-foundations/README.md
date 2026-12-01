@@ -51,7 +51,7 @@ The project-submission running example connects definitions, transparency, commu
 
 ## Timed outline
 
-Timings include explanation and student participation. `timing.json` is the machine-readable plan; matching cues appear in speaker notes. This is a 60-minute plan, not a claim of completed classroom rehearsal.
+Timings include explanation and student participation. `timing.json` is the machine-readable plan; matching cues appear in speaker notes. This is a 60-minute plan, not a claim of completed classroom rehearsal. Since deck v5.7 (2026-11-30), three example slides (network, node and timing models in practice, 1.5 min each) bring the plan to 66 minutes; with the etcd read-then-write illustration (v6.4, 1.5 min) it is 67.5 minutes. The lecturer decides what to cut.
 
 | Slide | Minutes | Topic |
 | --- | --- | --- |
@@ -90,17 +90,23 @@ Timings include explanation and student participation. `timing.json` is the mach
 | 33 | 39–40 | Safety and liveness in different systems |
 | 34 | 40–42 | A system model makes assumptions explicit |
 | 35 | 42–44 | Network assumptions: can messages get through? |
-| 36 | 44–46 | Three node-failure models |
-| 37 | 46–47 | How long should the portal wait? |
-| 38 | 47–49 | Timing models: what may we assume? |
-| 39 | 49–51 | etcd: only one client creates the key |
-| 40 | 51–53 | Cassandra: choose what a reply promises |
-| 41 | 53–55 | Bitcoin: confidence grows with confirmations |
-| 42 | 55–56 | Our portal: assumptions behind the promise |
-| 43 | 56–57 | 🔥 How to develop a bad system |
-| 44 | 57–58 | Back to the start: did the portal accept the project? |
-| 45 | 58–59:30 | Design the next step: did I submit on time? |
-| 46 | 59:30–60 | Homework: invoices 1, 2, 3, … |
+| 36 | 44–45:30 | Network assumptions in practice |
+| 37 | 45:30–47:30 | Three node-failure models |
+| 38 | 47:30–49 | Which failure model when? |
+| 39 | 49–50 | How long should the portal wait? |
+| 40 | 50–51 | Timing models: what may we assume? |
+| 41 | 51–52 | Timing models on a timeline |
+| 42 | 52–53:30 | Timing models in practice |
+| 43 | 53:30–55:30 | etcd: only one client creates the key |
+| 44 | 55:30–57 | etcd: how read-then-write fails |
+| 45 | 57–59 | Cassandra: choose what a reply promises |
+| 46 | 59–61 | Bitcoin: confidence grows with confirmations |
+| 47 | 61–62 | Our portal: assumptions behind the promise |
+| 48 | 62–63:30 | Always the same choices, different settings |
+| 49 | 63:30–64:30 | 🔥 How to develop a bad system |
+| 50 | 64:30–65:30 | Back to the start: did the portal accept the project? |
+| 51 | 65:30–67 | Design the next step: did I submit on time? |
+| 52 | 67–67:30 | Homework: invoices 1, 2, 3, … |
 
 ## Review checklist
 

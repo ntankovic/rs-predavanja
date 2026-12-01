@@ -393,6 +393,8 @@ A network partition prevents communication between some participants even while 
 
 For our worked example, requests and replies can be delayed or lost. The example does not contain an active attacker. Those are choices for the model, not universal facts about every deployment. If we later assume that retransmission eventually succeeds, we must say so; a permanent partition would contradict that assumption.
 
+**Examples from practice.** Loss, duplication and reordering apply whenever a message crosses a network. TCP builds a reliable link with retries and deduplication, but only within one connection, and it usually gives up after roughly a minute [3, section 2.3]: when the connection drops and a mobile app resends a payment, the server receives an application-level duplicate. Email illustrates eventual delivery under persistent retries: a server keeps retrying, and the give-up time is usually at least four to five days [RFC 5321, section 4.5.4.1](https://www.rfc-editor.org/rfc/rfc5321#section-4.5.4.1). A lost phone with unsynchronized photos describes a permanent partition: those messages never arrive. On the public Internet with an active attacker we start from an arbitrary link; TLS detects modified and forged messages and so brings it close to a fair-loss link, but it cannot prevent blocking [3, section 2.3].
+
 A delivery guarantee and a timing guarantee are different. “Eventually delivered” does not imply “delivered within two seconds.” We should not infer a deadline from a statement that only promises eventual progress.
 
 \Needspace{18\baselineskip}
@@ -412,6 +414,8 @@ For example, a worker dies during a computation and surviving workers must finis
 These categories describe allowed behaviour, not how quickly a failure is detected. In particular, a crash-stop assumption does not automatically give other nodes immediate knowledge of the crash. We do not analyse Byzantine agreement in this introductory lecture.
 
 In the portal, **crash-stop** could mean the submission process stops and never runs again during the execution being analysed. Under **crash-recovery**, it restarts: assume accepted records survive in durable storage, but its in-memory queue is lost. A **Byzantine** service could tell the student “accepted” and the teacher “not accepted”. Conflicting replies are one example of arbitrary deviation, which need not be malicious.
+
+**Which model when?** Two questions decide: does the node need its state after returning, and may we trust it? Crash-stop suits replaceable stateless nodes: MapReduce does not wait for a failed worker but re-executes its tasks on others ([Dean and Ghemawat](https://research.google/pubs/mapreduce-simplified-data-processing-on-large-clusters/), section 3.3), and a stateless instance behind a load balancer is simply replaced. Crash-recovery suits anything that keeps data: PostgreSQL replays its write-ahead log after a crash ([WAL](https://www.postgresql.org/docs/current/wal-intro.html)), and Raft writes its current term, vote and log to stable storage before replying ([Raft](https://raft.github.io/raft.pdf), figure 2). Paxos and Raft assume exactly crash-recovery [3, section 6.1]. The Byzantine model is needed when participants lack mutual trust, as in public blockchains; such algorithms are considerably more complex and less efficient [3, sections 2.2 and 6.1]. Untrusted browsers do not call for Byzantine consensus: it is enough that the server validates every request.
 
 ![Examples of permitted behaviour under three node-failure models. Arrows do not imply that another node detects a crash.](assets/node-models.en.pdf){width=95% fig-alt="Examples of permitted behaviour under three node-failure models. Arrows do not imply that another node detects a crash."}
 
@@ -441,6 +445,8 @@ In a **synchronous model**, suitable known bounds constrain communication and pr
 
 The vocabulary here describes guarantees. It does not mean the same thing as a blocking versus non-blocking API. A program using `async` and `await` is not thereby proving that its distributed algorithm uses an asynchronous system model.
 
+**Where does each model make sense?** Only hardware and real-time operating system (RTOS) guarantees, as some embedded systems have, justify the synchronous model; most distributed systems lack them [3, section 2.3]. The asynchronous model suits the Web and mobile clients, but even inside a datacenter packet delays over a minute are documented, and a stop-the-world garbage-collection pause on a large heap can last minutes [3, section 2.3]. Paxos and Raft, and hence etcd, assume partial synchrony: timeouts serve only progress (e.g. leader election), while safety does not depend on timing [3, section 6.1; Raft, section 5.6].
+
 ### Examples with illustrative numbers
 
 The following numerical examples illustrate the timing assumptions independently of the deployment:
@@ -466,6 +472,8 @@ These examples compare specific operations and configurations, rather than assig
 etcd is a replicated key-value store where distributed systems (e.g. Kubernetes) keep configuration and coordination data. Consider three members that follow the protocol (they do not lie) and can crash and recover with their durable protocol state intact. Communication may be delayed or partitioned. Raft preserves agreement despite these timing problems; progress requires a reachable majority and sufficiently stable communication and processing. In a 2 + 1 partition, the two-member side can elect a leader and commit operations, while the isolated member cannot commit a competing history. Losing the majority stops writes rather than authorizing conflicting commits. These conditions follow the [Raft model](https://raft.github.io/raft.pdf) and [etcd failure documentation](https://etcd.io/docs/v3.6/op-guide/failures/).
 
 **Application invariant:** at most one client successfully creates the key before that key is deleted. Implement the creation as one atomic transaction: compare that the key is absent, then create it. Assume no deletion, expiry or other code bypasses this rule. The invariant follows from the transaction’s atomic ordering; separate read and write calls do not establish it. This applies the [etcd KV API guarantees](https://etcd.io/docs/v3.6/learning/api_guarantees/). It does not grant exclusive control over an external machine or resource. As before, a timed-out client may not know whether its write was confirmed.
+
+![Left: read-then-write as two calls. Both clients read the key before anyone writes it, both write, B overwrites A, and both believe they created the key. Right: create-if-absent as one transaction ([etcd Txn](https://etcd.io/docs/v3.6/learning/api/)): the comparison and the write execute as one atomic step, so only A succeeds and B receives the existing value.](assets/etcd-create.en.pdf){width=95% fig-alt="Two sequence diagrams with clients A and B and etcd. On the left both reads return that the key is absent and both writes succeed. On the right A's transaction succeeds, while B's fails and returns A's value."}
 
 #### Cassandra: configuration changes the promise
 

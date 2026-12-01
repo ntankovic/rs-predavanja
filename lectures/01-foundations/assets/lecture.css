@@ -51,3 +51,15 @@
 .reveal .storm-slide img { max-height: 400px; object-fit: contain; }
 .reveal .system-example.dense-table table { font-size: 0.66em; }
 .reveal .system-example.dense-table > p { font-size: 0.76em; }
+/* "... in practice" example slides after each system-model slide: three-column tables. */
+.reveal .model-practice table { font-size: 0.64em; }
+.reveal .model-practice > p { font-size: 0.78em; margin: 0.35em 0; }
+.reveal .model-practice table { margin-bottom: 0.9em; }
+.reveal .model-practice table td,
+.reveal .model-practice table th { padding-top: 0.55em; padding-bottom: 0.55em; }
+.reveal .model-practice table + p,
+.reveal .model-practice div + p { margin-top: 0.9em; }
+/* Official English name of a model under its Croatian name in model tables. */
+.reveal .en-term { display: inline-block; margin-top: 0.15em; padding: 0.02em 0.4em; border-radius: 0.3em; background: #fdf0dc; color: #8a4b08; font-size: 0.86em; font-weight: 600; font-style: italic; }
+.reveal .model-practice > ul { font-size: 0.78em; margin-top: 0.2em; }
+.reveal .model-practice > ul li { margin: 0.25em 0; }

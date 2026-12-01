@@ -10,6 +10,8 @@
   const LEVELS = [90, 95, 98, 99, 99.5, 99.9, 99.95, 99.99, 99.999];
   const DEFAULT_LEVEL = 5; // 99.9 %
   const HOURS_PER_YEAR = 8760;
+  // Fixed bar scale shared by all presets (worst preset, one weak link among six, is about 480 h).
+  const BAR_MAX_HOURS = 500;
 
   const CSS = `
 .ac-widget{box-sizing:border-box;width:1060px;height:470px;margin:0 auto;padding:14px 16px;display:grid;grid-template-rows:auto auto 1fr auto;gap:12px;
@@ -44,6 +46,7 @@
 .ac-track{height:20px;background:#e6eef3;border-radius:5px;overflow:hidden}
 .ac-fill{height:100%;background:#3886ad;transition:width .15s}
 .ac-fill.ac-red{background:#b33e44}
+.ac-fill.ac-over{background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.35) 0 6px,transparent 6px 12px)}
 .ac-num{text-align:right;font-weight:700;white-space:nowrap}
 .ac-formula{font-size:17px;color:#18344b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ac-foot{font-size:14px;color:#546573}
@@ -90,7 +93,7 @@
           <div class="ac-formula" data-out="formula"></div>
         </div>
       </div>
-      <div class="ac-foot">Trake: nedostupnost godišnje. Pretpostavke: ispadi su neovisni, svaka sinkrona usluga je nužna, nema ponovnih pokušaja.</div>`;
+      <div class="ac-foot">Trake: nedostupnost godišnje, ista skala 0–500 h (šrafirano: više od 500 h). Pretpostavke: ispadi su neovisni, svaka sinkrona usluga je nužna, nema ponovnih pokušaja.</div>`;
 
     const chain = root.querySelector('.ac-chain');
     const out = (k) => root.querySelector(`[data-out="${k}"]`);
@@ -124,11 +127,14 @@
       });
       const weakHours = (1 - weakest) * HOURS_PER_YEAR;
       const chainHours = (1 - total) * HOURS_PER_YEAR;
-      const scale = Math.max(chainHours, 1e-9);
       out('total').textContent = percent(total);
       out('down').textContent = 'oko ' + downtime(total) + ' nedostupnosti godišnje';
-      out('weakBar').style.width = (100 * weakHours / scale) + '%';
-      out('chainBar').style.width = '100%';
+      const bar = (name, h) => {
+        out(name).style.width = Math.min(100, 100 * h / BAR_MAX_HOURS) + '%';
+        out(name).classList.toggle('ac-over', h > BAR_MAX_HOURS);
+      };
+      bar('weakBar', weakHours);
+      bar('chainBar', chainHours);
       out('weakNum').textContent = downtime(weakest);
       out('chainNum').textContent = downtime(total);
       out('formula').textContent = active.map((a) => comma(String(Number(a.toFixed(5))))).join(' × ') + ' ≈ ' + comma(total.toFixed(5));

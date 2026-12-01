@@ -76,7 +76,7 @@ Postoje dva osnovna načina da posao rasporedimo na više računala [1, pogl. 2]
 
 ![Vertikalna raspodjela dijeli sustav po funkciji, a horizontalna pokreće replike iste funkcije. Strelica pokazuje od pozivatelja prema komponenti koju treba.](assets/vertical-horizontal.hr.pdf){#fig-arch-vh width=100% fig-pos="H" fig-alt="Lijevo: sučelje, usluga predaje i baza na tri računala, svako s drugom funkcijom. Desno: raspoređivač opterećenja šalje zahtjeve trima replikama usluge predaje."}
 
-Horizontalna raspodjela odgovara horizontalnom skaliranju (scale out) iz predavanja 01. Ona povećava kapacitet i omogućuje da sustav nastavi raditi kada jedna replika ispadne, ali samo ako replike ne drže stanje koje druge ne vide. Ako replika 1 pamti u memoriji da je predaja u tijeku, a sljedeći zahtjev istog studenta stigne na repliku 2, replika 2 to ne zna. Zato replike obično drže stanje u zajedničkoj bazi ili ga moraju uskladiti; to je tema predavanja 06.
+Horizontalna raspodjela odgovara horizontalnom skaliranju (scale out) iz predavanja 01. Ona povećava kapacitet i omogućuje da sustav nastavi raditi kada jedna replika ispadne, ali samo ako replike ne drže stanje koje druge ne vide. Ako replika 1 pamti u memoriji da je predaja u tijeku, a sljedeći zahtjev istog studenta stigne na repliku 2, replika 2 to ne zna. Zato replike obično drže stanje u zajedničkoj bazi ili ga moraju uskladiti; to je tema predavanja 06. Iznimka je **afinitet sesije** (sticky sessions): raspoređivač opterećenja sve zahtjeve istog korisnika šalje na istu repliku, pa stanje te sesije smije ostati u njezinoj memoriji. Cijena je u ispadima i opterećenju: kad replika padne, njezine sesije nestaju; raspoređivač ne može slobodno preusmjeriti korisnike sa zagušene replike; novo izdanje ili smanjivanje broja replika prekida sesije. Stanje koje trebaju i drugi korisnici, poput prihvaćene predaje i roka, mora biti zajedničko bez obzira na afinitet.
 
 ## Monolit i usluge
 
@@ -87,6 +87,8 @@ Prva verzija našeg portala je **monolit** (monolith): cijela aplikacija izvrša
 ![Lijevo: monolit, u kojemu su svi moduli u istom procesu i dijele bazu. Desno: iste funkcije kao zasebne usluge s vlastitim podacima. Puna strelica je sinkroni zahtjev s odgovorom; isprekidana je asinkrona poruka, na primjer posao u redu.](assets/monolith-services.hr.pdf){#fig-arch-monolith width=100% fig-pos="H" fig-alt="Lijevo jedan proces portala s modulima prijava, predaja, rokovi i provjera te zajedničkom bazom. Desno zasebne usluge prijava, rokovi, predaja i provjera s tri replike; predaja sinkrono pita prijavu i rokove, a provjeri šalje posao asinkrono."}
 
 Monolit ima stvarne prednosti. Lokalni poziv je brz i ne može se izgubiti u mreži. Jedna transakcija u bazi može obuhvatiti sve module. Razvoj, testiranje i pokretanje su jednostavni. Za mnoge sustave, osobito na početku, monolit je razuman izbor.
+
+Pritom „lokalni poziv” vrijedi samo između modula. Baza je zaseban proces do kojega aplikacija dolazi mrežom, pa je monolit s bazom već raspodijeljeni sustav u smislu predavanja 01: ima **jednu granicu izdanja, ali dvije granice ispada**. Ako istekne čekanje na potvrdu transakcije (`COMMIT`), aplikacija ne zna je li transakcija potvrđena, isto kao u povijestima A–C. Dio aplikacijske logike često živi u bazi: ograničenje jedinstvenosti (`UNIQUE`) ostvaruje isto pravilo kao create-if-absent u etcd-u. Jedna transakcija obuhvaća sve module zato što postoji jedna baza, a ne zato što postoji jedan proces. Transakcije pritom serijaliziraju samo sukobljene operacije nad istim podacima; ostale teku usporedno, a u PostgreSQL-u zahvaljujući viševerzijskoj kontroli istodobnosti (MVCC) čitanja ne blokiraju upise. Ozbiljnije blokiranje nastaje kad jedna transakcija obuhvaća više baza ili usluga; to je tema predavanja o transakcijama.
 
 Problemi nastaju kada dijelovi sustava imaju različite zahtjeve. U našem primjeru provjera troši procesor koji trebaju i prijava i preuzimanje, pa se ne može skalirati zasebno: da dobijemo više provjera, moramo pokrenuti više kopija cijelog portala. Pogreška u jednom modulu ruši cijeli proces. Promjena jednog modula traži novo izdanje svega. Svi moduli dijele istu **granicu ispada**.
 
@@ -172,7 +174,7 @@ P2P ima i cijenu. Sudionici dolaze i odlaze kad žele; tu pojavu nazivamo **izmj
 
 ### Može li portal biti P2P?
 
-Za službenu predaju odgovor je uglavnom ne. Nastavnik mora moći preuzeti projekt i kada je student isključio računalo. Netko mora jamčiti da je predaja zabilježena prije roka, a sudionici međusobno nisu pouzdani svjedoci. Takvo jamstvo traži **pouzdano mjesto odlučivanja**, što je razlog postojanja poslužitelja.
+Za službenu predaju odgovor je uglavnom ne. Nastavnik mora moći preuzeti projekt i kada je student isključio računalo. U P2P sustavu to nije zajamčeno: podatak je dostupan samo dok ga netko nudi, a jedini sigurni izvor projekta je računalo njegova autora. Netko mora jamčiti da je predaja zabilježena prije roka, a sudionici međusobno nisu pouzdani svjedoci. Takvo jamstvo traži **pouzdano mjesto odlučivanja**, što je razlog postojanja poslužitelja.
 
 P2P je, međutim, koristan za druge dijelove sličnog sustava. Ako 200 studenata u laboratoriju treba preuzeti skup podataka od 50 GB za vježbu, računala u laboratoriju mogu međusobno dijeliti dijelove umjesto da svi preuzimaju sa sveučilišnog poslužitelja.
 

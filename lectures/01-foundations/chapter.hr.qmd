@@ -395,6 +395,8 @@ Veza s **poštenim gubitkom** (fair-loss link) dopušta gubitak, ali jamči kona
 
 U našem primjeru zahtjevi i odgovori mogu kasniti ili se izgubiti. Primjer ne sadrži aktivnog napadača. To su izbori modela, a ne univerzalne činjenice o svakom razmještaju. Ako kasnije pretpostavimo da ponovno slanje na kraju uspijeva, moramo to reći; trajna particija proturječila bi toj pretpostavci.
 
+**Primjeri iz prakse.** Gubitak, udvostručavanje i promjena redoslijeda vrijede čim poruka ide mrežom. TCP ponavljanjem i uklanjanjem duplikata gradi pouzdanu vezu, ali samo unutar jedne veze i obično odustaje nakon reda veličine minute [3, odjeljak 2.3]: kada veza pukne i mobilna aplikacija ponovno pošalje plaćanje, poslužitelj dobiva duplikat na razini aplikacije. Konačnu dostavu uz uporno ponavljanje dobro ilustrira e-pošta: poslužitelj ponavlja dostavu, a vrijeme odustajanja obično je barem četiri do pet dana [RFC 5321, odjeljak 4.5.4.1](https://www.rfc-editor.org/rfc/rfc5321#section-4.5.4.1). Trajnu particiju opisuje izgubljen mobitel s nesinkroniziranim fotografijama: te poruke nikad ne stižu. Na javnom Internetu s aktivnim napadačem polazimo od proizvoljne veze; TLS otkriva izmijenjene i lažne poruke i tako je približava vezi s poštenim gubitkom, ali ne može spriječiti blokiranje [3, odjeljak 2.3].
+
 Jamstvo dostave i vremensko jamstvo različite su stvari. „Na kraju dostavljeno” ne znači „dostavljeno unutar dvije sekunde”. Iz tvrdnje koja obećava samo konačan napredak ne smijemo zaključiti rok.
 
 \Needspace{18\baselineskip}
@@ -414,6 +416,8 @@ Na primjer, radni proces umre usred izračuna, a preostali radni procesi moraju 
 Te kategorije opisuju dopušteno ponašanje, a ne koliko se brzo ispad otkriva. Posebno, pretpostavka ispada bez oporavka ne daje drugim čvorovima automatski trenutačno saznanje o rušenju. Bizantski dogovor u ovom uvodnom predavanju ne analiziramo.
 
 U portalu **ispad bez oporavka** može značiti da proces predaje staje i više se ne pokreće tijekom izvođenja koje analiziramo. Kod **ispada s oporavkom** on se ponovno pokreće: pretpostavimo da prihvaćeni zapisi preživljavaju u trajnoj pohrani, ali red čekanja u memoriji nestaje. **Bizantska** usluga mogla bi studentici javiti „prihvaćeno”, a nastavniku „nije prihvaćeno”. Proturječni odgovori jedan su primjer proizvoljnog odstupanja, koje ne mora biti zlonamjerno.
+
+**Kada koji model?** Odlučuju dva pitanja: treba li čvoru nakon povratka njegovo stanje i smijemo li mu vjerovati. Ispad bez oporavka prikladan je za zamjenjive čvorove bez stanja: MapReduce ne čeka pali radni proces, nego njegove zadatke ponovno izvršava na drugima ([Dean i Ghemawat](https://research.google/pubs/mapreduce-simplified-data-processing-on-large-clusters/), odjeljak 3.3), a instanca bez stanja iza raspoređivača opterećenja (load balancer) jednostavno se zamijeni. Ispad s oporavkom prikladan je za sve što čuva podatke: PostgreSQL nakon rušenja ponavlja dnevnik unaprijed pisanih zapisa ([WAL](https://www.postgresql.org/docs/current/wal-intro.html)), a Raft trenutni mandat, glas i dnevnik upisuje u trajnu pohranu prije odgovora ([Raft](https://raft.github.io/raft.pdf), slika 2). Paxos i Raft pretpostavljaju upravo ispad s oporavkom [3, odjeljak 6.1]. Bizantski model potreban je kada sudionici nemaju međusobnog povjerenja, kao u javnim blockchainima; takvi su algoritmi znatno složeniji i manje učinkoviti [3, odjeljci 2.2 i 6.1]. Nepouzdani preglednici ne traže bizantski konsenzus: dovoljno je da poslužitelj provjerava svaki zahtjev.
 
 ![Primjeri dopuštenog ponašanja u trima modelima ispada čvorova. Strelice ne znače da drugi čvor otkriva rušenje.](assets/node-models.hr.pdf){width=95% fig-alt="Primjeri dopuštenog ponašanja u trima modelima ispada čvorova. Strelice ne znače da drugi čvor otkriva rušenje."}
 
@@ -443,6 +447,8 @@ U **sinkronom modelu** prikladne poznate granice ograničavaju kašnjenja komuni
 
 Ovaj rječnik opisuje jamstva. Ne znači isto što i blokirajući ili neblokirajući API. Program koji koristi `async` i `await` time ne dokazuje da njegov raspodijeljeni algoritam koristi asinkroni model sustava.
 
+**Gdje koji model ima smisla?** Sinkroni model opravdavaju samo jamstva hardvera i operacijskog sustava za rad u stvarnom vremenu (RTOS), kakva imaju neki ugrađeni sustavi; većina raspodijeljenih sustava ih nema [3, odjeljak 2.3]. Asinkroni model prikladan je za WWW i mobilne klijente, ali i unutar podatkovnog centra dokumentirana su kašnjenja paketa dulja od minute, a pauza skupljanja smeća (stop-the-world GC) na velikoj gomili može trajati minutama [3, odjeljak 2.3]. Djelomično sinkroni model pretpostavljaju Paxos i Raft, pa tako i etcd: timeouti služe samo napretku (npr. izboru vođe), a sigurnost ne ovisi o vremenu [3, odjeljak 6.1; Raft, odjeljak 5.6].
+
 ### Primjeri s ilustrativnim brojevima
 
 Sljedeći brojčani primjeri ilustriraju vremenske pretpostavke neovisno o razmještaju:
@@ -468,6 +474,8 @@ Ovi primjeri uspoređuju određene operacije i konfiguracije, umjesto da cijelom
 etcd je replicirana pohrana parova (ključ: vrijednost) u kojoj raspodijeljeni sustavi (npr. Kubernetes) drže konfiguraciju i podatke za koordinaciju. Razmotrimo tri člana koji slijede protokol (ne lažu), a mogu se srušiti i oporaviti uz netaknuto trajno stanje protokola. Komunikacija može kasniti ili biti podijeljena particijom. Raft čuva dogovor unatoč tim vremenskim problemima; napredak traži dostupnu većinu te dovoljno stabilnu komunikaciju i obradu. U particiji 2 + 1 strana s dva člana može izabrati vođu i potvrđivati operacije, a izolirani član ne može potvrditi suprotnu povijest. Gubitak većine zaustavlja pisanja umjesto da dopusti proturječne potvrde. Ti uvjeti slijede [model Rafta](https://raft.github.io/raft.pdf) i [etcd dokumentaciju o ispadima](https://etcd.io/docs/v3.6/op-guide/failures/).
 
 **Invarijanta aplikacije:** najviše jedan klijent uspješno stvara ključ prije nego što se taj ključ izbriše. Stvaranje ključa implementirajte kao jednu atomarnu transakciju: usporedi da ključ ne postoji, zatim ga stvori. Pretpostavite da nikakvo brisanje, istek ni drugi kod ne zaobilaze to pravilo. Invarijanta slijedi iz atomarnog redoslijeda transakcije; zasebni pozivi čitanja i pisanja to ne osiguravaju. Ovo primjenjuje [jamstva etcd KV API-ja](https://etcd.io/docs/v3.6/learning/api_guarantees/). To ne daje isključivu kontrolu nad vanjskim računalom ili resursom. Kao i prije, klijent kojemu je isteklo čekanje možda ne zna je li njegov upis potvrđen.
+
+![Lijevo: read-then-write kao dva poziva. Oba klijenta čitaju ključ prije nego što ga itko upiše, oba upisuju, B prepisuje A i oba vjeruju da su stvorila ključ. Desno: create-if-absent kao jedna transakcija ([etcd Txn](https://etcd.io/docs/v3.6/learning/api/)): usporedba i upis izvršavaju se kao jedan nedjeljiv korak, pa uspijeva samo A, a B dobiva postojeću vrijednost.](assets/etcd-create.hr.pdf){width=95% fig-alt="Dva sekvencijska dijagrama s klijentima A i B te etcd-om. Lijevo oba čitanja vraćaju da ključa nema i oba upisa uspijevaju. Desno A-ova transakcija uspijeva, a B-ova ne uspijeva i vraća vrijednost A."}
 
 #### Cassandra: konfiguracija mijenja obećanje
 

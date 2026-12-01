@@ -246,86 +246,121 @@
   },
   {
     "slide": 36,
-    "title": "Three node-failure models",
+    "title": "Network assumptions in practice",
     "start": 44.0,
-    "end": 46.0,
-    "minutes": 2
+    "end": 45.5,
+    "minutes": 1.5
   },
   {
     "slide": 37,
-    "title": "How long should the portal wait?",
-    "start": 46.0,
-    "end": 47.0,
-    "minutes": 1
+    "title": "Three node-failure models",
+    "start": 45.5,
+    "end": 47.5,
+    "minutes": 2
   },
   {
     "slide": 38,
-    "title": "Timing models: what may we assume?",
-    "start": 47.0,
+    "title": "Which failure model when?",
+    "start": 47.5,
     "end": 49.0,
-    "minutes": 2
+    "minutes": 1.5
   },
   {
     "slide": 39,
-    "title": "etcd: only one client creates the key",
+    "title": "How long should the portal wait?",
     "start": 49.0,
-    "end": 51.0,
-    "minutes": 2
+    "end": 50.0,
+    "minutes": 1
   },
   {
     "slide": 40,
-    "title": "Cassandra: choose what a reply promises",
-    "start": 51.0,
-    "end": 53.0,
-    "minutes": 2
+    "title": "Timing models: what may we assume?",
+    "start": 50.0,
+    "end": 51.0,
+    "minutes": 1
   },
   {
     "slide": 41,
-    "title": "Bitcoin: confidence grows with confirmations",
-    "start": 53.0,
-    "end": 55.0,
-    "minutes": 2
+    "title": "Timing models on a timeline",
+    "start": 51.0,
+    "end": 52.0,
+    "minutes": 1
   },
   {
     "slide": 42,
-    "title": "Our portal: assumptions behind the promise",
-    "start": 55.0,
-    "end": 56.0,
-    "minutes": 1
+    "title": "Timing models in practice",
+    "start": 52.0,
+    "end": 53.5,
+    "minutes": 1.5
   },
   {
     "slide": 43,
-    "title": "Always the same choices, different settings",
-    "start": 56.0,
-    "end": 57.5,
-    "minutes": 1.5
+    "title": "etcd: only one client creates the key",
+    "start": 53.5,
+    "end": 55.5,
+    "minutes": 2
   },
   {
     "slide": 44,
-    "title": "🔥 How to develop a bad system",
-    "start": 57.5,
-    "end": 58.5,
-    "minutes": 1
-  },
-  {
-    "slide": 45,
-    "title": "Back to the start: did the portal accept the project?",
-    "start": 58.5,
-    "end": 59.5,
-    "minutes": 1
-  },
-  {
-    "slide": 46,
-    "title": "Design the next step: did I submit on time?",
-    "start": 59.5,
-    "end": 61.0,
+    "title": "etcd: how read-then-write fails",
+    "start": 55.5,
+    "end": 57.0,
     "minutes": 1.5
   },
   {
+    "slide": 45,
+    "title": "Cassandra: choose what a reply promises",
+    "start": 57.0,
+    "end": 59.0,
+    "minutes": 2
+  },
+  {
+    "slide": 46,
+    "title": "Bitcoin: confidence grows with confirmations",
+    "start": 59.0,
+    "end": 61.0,
+    "minutes": 2
+  },
+  {
     "slide": 47,
-    "title": "Homework: invoices 1, 2, 3, …",
+    "title": "Our portal: assumptions behind the promise",
     "start": 61.0,
-    "end": 61.5,
+    "end": 62.0,
+    "minutes": 1
+  },
+  {
+    "slide": 48,
+    "title": "Always the same choices, different settings",
+    "start": 62.0,
+    "end": 63.5,
+    "minutes": 1.5
+  },
+  {
+    "slide": 49,
+    "title": "🔥 How to develop a bad system",
+    "start": 63.5,
+    "end": 64.5,
+    "minutes": 1
+  },
+  {
+    "slide": 50,
+    "title": "Back to the start: did the portal accept the project?",
+    "start": 64.5,
+    "end": 65.5,
+    "minutes": 1
+  },
+  {
+    "slide": 51,
+    "title": "Design the next step: did I submit on time?",
+    "start": 65.5,
+    "end": 67.0,
+    "minutes": 1.5
+  },
+  {
+    "slide": 52,
+    "title": "Homework: invoices 1, 2, 3, …",
+    "start": 67.0,
+    "end": 67.5,
     "minutes": 0.5
   }
 ]

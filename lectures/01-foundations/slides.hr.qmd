@@ -1,6 +1,6 @@
 ---
 title: "Osnove i modeli sustava"
-version: "5.6"
+version: "6.5"
 subtitle: "Raspodijeljeni sustavi · Predavanje 01"
 author: "izv. prof. dr. sc. Nikola Tanković"
 institute: "Fakultet informatike Sveučilišta Jurja Dobrile u Puli"
@@ -952,7 +952,7 @@ Uvjeti napretka: oporavak usluga, uspješna komunikacija i obrada posla.
 - Pitati: zašto ne odbiti sva plaćanja?
 :::
 
-## Model sustava izričito navodi pretpostavke
+## Model sustava izričito navodi pretpostavke {.model-practice}
 
 **Možemo li obećati konačno prihvaćanje svake valjane predaje ako…**
 
@@ -966,6 +966,8 @@ Uvjeti napretka: oporavak usluga, uspješna komunikacija i obrada posla.
 
 Pretpostavke navodimo u tri dimenzije, redom na sljedećim slajdovima: **mreža (network) → čvorovi (nodes) → vrijeme (timing)**.
 
+Mreža i čvorovi kažu **koji** kvarovi su mogući; vrijeme kaže **koliko** smiju trajati kašnjenja i pauze.
+
 ::: {.notes}
 - **Priča:** Obećanja vrijede samo uz pretpostavke: uvodimo model sustava.
 
@@ -973,6 +975,7 @@ Pretpostavke navodimo u tri dimenzije, redom na sljedećim slajdovima: **mreža 
   - Tri slučaja u kojima ne možemo obećati prihvaćanje: struja ostane isključena, disk strada bez kopije, usluga ostane odspojena. Odgovor: ne; obećanja vrijede samo uz pretpostavke.
   - Model sustava navodi dopušteno ponašanje i jamstva na koja se algoritam smije osloniti.
   - Pretpostavke navodimo u tri dimenzije: mreža, čvorovi, vrijeme.
+  - Mreža i čvorovi: koji kvarovi; vrijeme: koliko smiju trajati kašnjenja i pauze.
 
 - Ispadi ugrožavaju napredovanje; zaustavljen sustav može izbjeći duplikate.
 
@@ -982,68 +985,111 @@ Pretpostavke navodimo u tri dimenzije, redom na sljedećim slajdovima: **mreža 
 
 - Izostanak duplikata tvrdnja je koju algoritam mora ostvariti, ne dar modela.
 
+- Zašto vrijeme zasebno: modeli mreže i čvora ne govore ništa o brzini. Ista poštena veza i ispad s oporavkom mogu biti sinkroni (RTOS), djelomično sinkroni (etcd) ili asinkroni (Internet).
+
 - Slijedi: mreža, čvorovi, vrijeme.
 
 Izvori: [Kleppmann, Distributed Systems](https://www.cl.cam.ac.uk/teaching/2122/ConcDisSys/dist-sys-notes.pdf).
 :::
 
-## Pretpostavke mreže: prolaze li poruke?
+## Pretpostavke mreže: prolaze li poruke? {.model-practice}
 
 **Kabel je prekinut: vraća li se komunikacija ili ostaje prekinuta?**
 
 Ponavljanje pomaže samo ako neki kasniji pokušaj može stići.
 
-| Što mreža smije učiniti? | Što to znači za portal? |
-|:---|:---|
-| Izgubiti, duplicirati ili promijeniti redoslijed poruka | Obraditi ponovljene zahtjeve i promijenjeni redoslijed. |
-| Kasniti, ali uporno ponavljanje konačno uspijeva | Dostava je moguća, bez fiksnog roka. |
-| Trajno se podijeliti (network partition) | Prihvaćanje koje treba tu komunikaciju ne napreduje. |
+| Model | Što mreža smije učiniti | Za web aplikaciju |
+|:---|:---|:---|
+| **Pouzdana veza**<br>[reliable link]{.en-term} | Poruka stiže ako i samo ako je poslana; redoslijed se može promijeniti. | Idealizacija: gradimo je ponavljanjem i uklanjanjem duplikata. |
+| **Veza s poštenim gubitkom**<br>[fair-loss link]{.en-term} | Izgubiti, duplicirati ili promijeniti redoslijed; uporno ponavljanje konačno uspijeva. | Obraditi ponovljene zahtjeve i promijenjeni redoslijed; dostava je moguća, bez fiksnog roka. |
+| **Proizvoljna veza**<br>[arbitrary link]{.en-term} | Napadač prisluškuje, mijenja, lažira, ponavlja ili blokira poruke. | Potreban je TLS (HTTPS). |
+| **Mrežna particija**<br>[network partition]{.en-term} | Neke veze dulje vrijeme ili trajno blokiraju sve poruke. | Prihvaćanje koje treba tu komunikaciju ne napreduje. |
 
-**Za portal:** prva dva retka; nitko usput ne mijenja niti lažira poruke. Tijekom particije čuvamo sigurnost, a napredak čeka oporavak veze.
+: {tbl-colwidths="[27,38,35]"}
+
+**Za web aplikaciju:** veza s poštenim gubitkom; uz HTTPS nitko usput ne mijenja niti lažira poruke. Tijekom particije čuvamo sigurnost, a napredak čeka oporavak veze.
 
 ::: {.notes}
-- **Priča:** Prva dimenzija modela: što mreža smije raditi s porukama.
+- **Priča:** Prva dimenzija modela: što mreža smije raditi s porukama. Tri modela veze plus particija.
 
 - **Sažetak:**
   - Ponavljanje pomaže samo ako neki kasniji pokušaj može stići.
-  - Tri pretpostavke: poruke se gube, dupliciraju ili mijenjaju redoslijed; uporno ponavljanje konačno uspijeva; trajna particija blokira sve pokušaje.
-  - Za portal: prva dva retka, bez lažiranja poruka; tijekom particije sigurnost ostaje, napredak čeka oporavak veze.
+  - Pouzdana veza: stiže sve poslano, ništa lažno; redoslijed nije zajamčen.
+  - Poštena veza (fair-loss): gubitak, duplikati i promijenjen redoslijed; uporno ponavljanje konačno uspijeva.
+  - Proizvoljna veza: aktivni napadač. Particija: neke veze dulje ili trajno blokiraju sve poruke.
+  - Za web aplikaciju: poštena veza uz HTTPS; tijekom particije sigurnost ostaje, napredak čeka oporavak veze.
 
 - Pitati (30 s): pomažu li pokušaji ako se put nikad ne oporavi?
 
-- Fair loss: uporni pokušaji između ispravnih sudionika konačno uspiju; bez fiksnog roka.
+- Modeli se pretvaraju jedan u drugi: poštena + ponavljanje + dedup → pouzdana; proizvoljna + TLS → poštena, osim blokiranja.
 
-- Pouzdane veze: konačna dostava bez duplikata/lažnih poruka; redoslijed je zaseban.
+- Fair loss: uporni pokušaji između ispravnih sudionika konačno uspiju; bez fiksnog roka.
 
 - Privremene particije odgađaju; trajne krše uvjet konačne komunikacije.
 
 - Duplikat poruke ≠ ponovljeni poziv; neovlaštene izmjene isključene.
 
-- Slijedi: što ako primatelj padne?
+- Slijedi: primjeri za svaki model.
 
-Izvori: [Kleppmann, Distributed Systems](https://www.cl.cam.ac.uk/teaching/2122/ConcDisSys/dist-sys-notes.pdf).
+Izvori: [Kleppmann, Distributed Systems](https://www.cl.cam.ac.uk/teaching/2122/ConcDisSys/dist-sys-notes.pdf), odjeljak 2.3.
 :::
 
-## Tri modela ispada čvorova
+## Pretpostavke mreže u praksi {.example-slide .model-practice}
+
+**Gdje koji model veze ima smisla?**
+
+| Model | Kada ima smisla | Primjer |
+|:---|:---|:---|
+| **Pouzdana veza**<br>[reliable link]{.en-term} | Netko ispod nas već ponavlja i uklanja duplikate, a prekidi su kratki. | TCP unutar jedne veze. Ali TCP odustaje nakon otprilike minute; dulji prekid i ponovni pokušaj aplikacije opet donose duplikate. |
+| **Veza s poštenim gubitkom**<br>[fair-loss link]{.en-term} | Uvijek kad poruka ide mrežom, a pošiljatelj uporno ponavlja. | Veza pukne, a mobilna aplikacija ponovno pošalje plaćanje: poslužitelj dobije duplikat. E-pošta ponavlja dostavu danima (RFC 5321: obično barem 4–5 dana). |
+| **Proizvoljna veza**<br>[arbitrary link]{.en-term} | Javni Internet: Wi-Fi u kafiću, tuđi usmjernici. | HTTPS (TLS) otkriva izmjene i lažne poruke, ali ne može spriječiti blokiranje. |
+| **Mrežna particija**<br>[network partition]{.en-term} | Veza se možda nikad ne popravi ili uređaj nestane. | Izgubljen mobitel s nesinkroniziranim fotografijama: one nikad ne stignu. |
+
+: {tbl-colwidths="[22,32,46]"}
+
+**Za web aplikaciju:** HTTPS preko Interneta; gubitak i duplikati su mogući, izmjene ne.
+
+::: {.notes}
+- **Priča:** Bez primjera nema teorije: svaki model veze iz stvarnog života.
+
+- **Sažetak:**
+  - Pouzdana veza: TCP je gradi ponavljanjem i uklanjanjem duplikata, ali samo unutar jedne veze i dok ne odustane.
+  - Poštena veza: stvarna mreža; ponovni pokušaj aplikacije nakon pucanja veze stvara duplikat. E-pošta pokušava danima.
+  - Proizvoljna veza: javni Internet; TLS je svodi na poštenu vezu, osim blokiranja.
+  - Particija: izgubljen uređaj.
+  - Za web aplikaciju: HTTPS, gubitak i duplikati da, izmjene ne.
+
+- Pitati: koja vam je aplikacija zadnja poslala nešto dvaput?
+
+- TCP: dedup i redoslijed vrijede unutar veze; nova veza = nova poruka za aplikaciju.
+
+- RFC 5321 (SMTP): vrijeme odustajanja obično barem 4–5 dana.
+
+- Kleppmann: TCP obično odustaje nakon reda veličine minute, pa aplikacija treba vlastito ponavljanje i dedup.
+
+Izvori: [Kleppmann, Distributed Systems](https://www.cl.cam.ac.uk/teaching/2122/ConcDisSys/dist-sys-notes.pdf), odjeljak 2.3; [RFC 5321, 4.5.4.1](https://www.rfc-editor.org/rfc/rfc5321#section-4.5.4.1).
+:::
+
+## Tri modela ispada čvorova {.model-practice}
 
 **Usluga stane nakon prihvaćanja projekta. Što se događa kad se vrati?**
 
-| Model | Što čvor smije učiniti | Primjer u portalu |
+| Model | Što čvor smije učiniti | Za web aplikaciju |
 |:---|:---|:---|
-| **Ispad bez oporavka (crash-stop)** | Stane i više se ne vraća. | Izvršitelj se sruši; ostali moraju završiti bez njega. |
-| **Ispad s oporavkom (crash-recovery)** | Stane i kasnije se vrati; zadrži samo ono što je na disku. | Prihvaćeni zapisi ostaju u trajnoj pohrani; red u memoriji nestaje. |
-| **Bizantski model (Byzantine)** | Odstupi od protokola: laže ili proturječi. | Neispravna usluga studentu kaže „prihvaćeno”, a nastavniku „nije prihvaćeno”. |
+| **Ispad bez oporavka**<br>[crash-stop]{.en-term} | Stane i više se ne vraća. | Izvršitelj se sruši; ostali moraju završiti bez njega. |
+| **Ispad s oporavkom**<br>[crash-recovery]{.en-term} | Stane i kasnije se vrati; zadrži samo ono što je na disku. | Prihvaćeni zapisi ostaju u trajnoj pohrani; red u memoriji nestaje. |
+| **Bizantski model**<br>[Byzantine]{.en-term} | Odstupi od protokola: laže ili proturječi. | Neispravna usluga studentu kaže „prihvaćeno”, a nastavniku „nije prihvaćeno”. |
 
 : {tbl-colwidths="[30,30,40]"}
 
-Modeli opisuju dopušteno ponašanje, ne trenutak otkrivanja ispada. **Za portal: ispad s oporavkom.**
+**Za web aplikaciju:** ispad s oporavkom. Modeli opisuju dopušteno ponašanje, ne trenutak otkrivanja ispada.
 
 ::: {.notes}
 - **Priča:** Druga dimenzija: kako komponente smiju otkazati.
 
 - **Sažetak:**
   - Crash-stop: sudionik trajno staje. Crash-recovery: ponovno se pokrene, trajni zapisi ostaju, red u memoriji nestaje. Bizantski: proturječni ili lažni odgovori.
-  - Modeli opisuju dopušteno ponašanje, ne trenutak otkrivanja ispada. Za portal biramo ispad s oporavkom.
+  - Modeli opisuju dopušteno ponašanje, ne trenutak otkrivanja ispada. Za web aplikaciju biramo ispad s oporavkom.
 
 - Pitati što preživi ponovno pokretanje: trajni zapisi nasuprot memoriji.
 
@@ -1056,6 +1102,42 @@ Modeli opisuju dopušteno ponašanje, ne trenutak otkrivanja ispada. **Za portal
 - Alternativni modeli, ne faze; ne jamče trenutno otkrivanje.
 
 Izvori: [Kleppmann, Distributed Systems](https://www.cl.cam.ac.uk/teaching/2122/ConcDisSys/dist-sys-notes.pdf).
+:::
+
+## Kada koji model ispada? {.example-slide .model-practice}
+
+**Pitanje za odabir: vraća li se čvor i treba li mu njegovo stanje? Smijemo li mu vjerovati?**
+
+| Model | Kada ima smisla | Primjer |
+|:---|:---|:---|
+| **Ispad bez oporavka**<br>[crash-stop]{.en-term} | Čvor nema stanja koje treba sačuvati ili ga zamjenjuje novi. | MapReduce: glavni proces poslove palog radnika dodjeljuje drugima. Instanca bez stanja (stateless) iza raspoređivača opterećenja (load balancer) se zamijeni. |
+| **Ispad s oporavkom**<br>[crash-recovery]{.en-term} | Čvor čuva podatke koji trebaju i nakon ponovnog pokretanja. | Baza podataka: PostgreSQL nakon rušenja ponavlja dnevnik (WAL). etcd (Raft) upisuje stanje na disk prije odgovora. |
+| **Bizantski model**<br>[Byzantine]{.en-term} | Sudionici si ne vjeruju; netko može varati. | Bitcoin i javni blockchaini: bilo tko može sudjelovati. |
+
+: {tbl-colwidths="[28,32,40]"}
+
+**Nepouzdani klijenti ne traže bizantski konsenzus:** poslužitelj provjerava svaki zahtjev.
+
+::: {.notes}
+- **Priča:** Isti tri modela, sada u stvarnim sustavima: odabir ovisi o stanju i povjerenju.
+
+- **Sažetak:**
+  - Crash-stop: zamjenjivi radnici bez stanja (MapReduce, instance iza raspoređivača opterećenja).
+  - Crash-recovery: sve što čuva podatke (baze s WAL-om, etcd/Raft). Paxos i Raft pretpostavljaju upravo ovaj model.
+  - Bizantski: sudionici bez međusobnog povjerenja (blockchain). Znatno složeniji i sporiji algoritmi.
+  - Nepouzdani preglednici: provjera na poslužitelju, ne bizantski konsenzus.
+
+- Pitati: koji model za radnika koji samo pretvara PDF? A za bazu predaja?
+
+- MapReduce: pali radnik se ne čeka; njegovi zadaci se ponovno izvrše drugdje.
+
+- Raft: trenutni mandat, glas i dnevnik upisuju se na disk prije odgovora na RPC.
+
+- Kleppmann: bizantska tolerancija popularna uz blockchaine; skuplja od crash-recovery.
+
+- Slijede etcd (crash-recovery) i Bitcoin (bizantski) kao detaljni primjeri.
+
+Izvori: [Kleppmann, Distributed Systems](https://www.cl.cam.ac.uk/teaching/2122/ConcDisSys/dist-sys-notes.pdf), odjeljci 2.2, 2.3 i 6.1; [Dean i Ghemawat, MapReduce](https://research.google/pubs/mapreduce-simplified-data-processing-on-large-clusters/), odjeljak 3.3; [PostgreSQL, WAL](https://www.postgresql.org/docs/current/wal-intro.html); [Raft](https://raft.github.io/raft.pdf), slika 2.
 :::
 
 ## Koliko dugo portal treba čekati?
@@ -1094,7 +1176,41 @@ Mi, **arhitekti sustava i programeri**, biramo timeout; time ne stvaramo jamstvo
 Izvori: [AWS Builders’ Library, Timeouts, retries, and backoff with jitter](https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/); [Kleppmann, Distributed Systems](https://www.cl.cam.ac.uk/teaching/2122/ConcDisSys/dist-sys-notes.pdf).
 :::
 
-## Vremenski modeli: što smijemo pretpostaviti? {.timing-comparison}
+## Vremenski modeli: što smijemo pretpostaviti? {.model-practice}
+
+**Odgovor nije stigao: je li čvor spor ili je pao?**
+
+| Model | Što smijemo pretpostaviti o vremenu | Za web aplikaciju |
+|:---|:---|:---|
+| **Sinkroni**<br>[synchronous]{.en-term} | Poruka i obrada uvijek završe unutar poznate granice Δ. | Šutnja dulja od Δ znači ispad; timeout je pouzdan. |
+| **Asinkroni**<br>[asynchronous]{.en-term} | Nema granice kašnjenja ni brzine obrade. | Timeout je naš izbor; spori i pali čvor izgledaju isto. |
+| **Djelomično sinkroni**<br>[partially synchronous]{.en-term} | Granica Δ vrijedi nakon nepoznatog trenutka stabilizacije. | Timeout služi napretku (ponovni pokušaj, novi vođa), ne sigurnosti. |
+
+: {tbl-colwidths="[27,38,35]"}
+
+**Za web aplikaciju:**
+
+- **Sigurnost → asinkroni model:** mora vrijediti i kad poruke i pauze traju neograničeno dugo.
+- **Napredak → djelomično sinkroni model:** obećavamo ga tek kad se kašnjenja stabiliziraju.
+
+::: {.notes}
+- **Priča:** Formaliziramo vrijeme: što smijemo pretpostaviti o kašnjenju i brzini obrade. Ista tablica kao za mrežu i čvorove.
+
+- **Sažetak:**
+  - Sinkroni model: poznata granica kašnjenja. Asinkroni: nema granice. Djelomično sinkroni: granica vrijedi nakon nepoznatog trenutka stabilizacije.
+  - Samo u sinkronom modelu šutnja smije značiti ispad; inače su spori i pali čvor nerazlučivi.
+  - Za web aplikaciju: sigurnost bez vremenskih pretpostavki, napredak uz djelomičnu sinkronost.
+
+- Δ = gornja granica, ne prosjek. Asinkroni primitak može kasniti iza timeouta.
+
+- Granica pokriva i obradu na čvoru, ne samo mrežu (pauza GC-a, garbage collection).
+
+- Slijedi: isti modeli na vremenskoj crti.
+
+Izvori: [Kleppmann, Distributed Systems](https://www.cl.cam.ac.uk/teaching/2122/ConcDisSys/dist-sys-notes.pdf), odjeljak 2.3.
+:::
+
+## Vremenski modeli na vremenskoj crti {.timing-comparison}
 
 ![](assets/timing-models.hr.svg){fig-alt="Sinkroni model ima poznatu granicu kašnjenja, asinkroni nema. U prikazanoj djelomičnoj sinkronosti granica vrijedi nakon nepoznatog trenutka stabilizacije." height=370px}
 
@@ -1105,7 +1221,7 @@ Zagušenje i zastoji motiviraju djelomičnu sinkronost. To je **pretpostavka**, 
 **Cilj: sigurnost tijekom poremećaja; napredak nakon stabilizacije.**
 
 ::: {.notes}
-- **Priča:** Formaliziramo vrijeme: što smijemo pretpostaviti o kašnjenju.
+- **Priča:** Ista tri modela na vremenskoj crti: gdje je granica Δ i kada vrijedi.
 
 - **Sažetak:**
   - Sinkroni model: poznata granica kašnjenja. Asinkroni: nema granice. Djelomično sinkroni: granica vrijedi nakon nepoznatog trenutka stabilizacije.
@@ -1123,6 +1239,38 @@ Zagušenje i zastoji motiviraju djelomičnu sinkronost. To je **pretpostavka**, 
 - Sigurnost/napredak treba ostvariti; modeli vremena ≠ blokirajući/async API-ji.
 
 Izvori: [Kleppmann, Distributed Systems](https://www.cl.cam.ac.uk/teaching/2122/ConcDisSys/dist-sys-notes.pdf).
+:::
+
+## Vremenski modeli u praksi {.example-slide .model-practice}
+
+**Gdje koji vremenski model ima smisla?**
+
+| Model | Kada ima smisla | Primjer |
+|:---|:---|:---|
+| **Sinkroni**<br>[synchronous]{.en-term} | Hardver i OS jamče rokove, a sve komponente su pod našom kontrolom. | Ugrađeni sustavi s operacijskim sustavom za rad u stvarnom vremenu (RTOS). Rijetko u raspodijeljenim sustavima. |
+| **Asinkroni**<br>[asynchronous]{.en-term} | Sigurnost ne smije ovisiti o vremenu; nitko ne kontrolira kašnjenja. | WWW i mobilni klijenti. I u podatkovnom centru paketi su kasnili više od minute. |
+| **Djelomično sinkroni**<br>[partially synchronous]{.en-term} | Napredak treba timeoute (npr. izbor vođe), a mreža je uglavnom stabilna. | etcd (Raft): sigurnost bez vremenskih pretpostavki, napredak kad se kašnjenja smire. |
+
+: {tbl-colwidths="[22,36,42]"}
+
+**Pauze krše sinkronost i bez mreže:** zbog pauze GC-a (garbage collection) ostali čvorovi mogu proglasiti živi proces mrtvim.
+
+::: {.notes}
+- **Priča:** Vremenske modele vežemo uz sustave koje studenti poznaju.
+
+- **Sažetak:**
+  - Sinkroni: samo uz jamstva hardvera i RTOS-a; većina raspodijeljenih sustava to nema.
+  - Asinkroni: WWW i mobilni klijenti; čak i u podatkovnom centru dokumentirana su kašnjenja paketa dulja od minute.
+  - Djelomično sinkroni: Paxos/Raft, etcd; timeouti služe napretku, ne sigurnosti.
+  - Pauze procesa (GC, raspoređivanje, swap) također krše sinkronost.
+
+- Pitati: zašto etcd ne smije zaključiti „vođa je mrtav” samo zato što je istekao timeout?
+
+- Raft: sigurnost ne ovisi o vremenu; dostupnost ovisi (broadcastTime ≪ electionTimeout).
+
+- Kleppmann: stop-the-world GC na velikom heapu može trajati i minute.
+
+Izvori: [Kleppmann, Distributed Systems](https://www.cl.cam.ac.uk/teaching/2122/ConcDisSys/dist-sys-notes.pdf), odjeljci 2.3 i 6.1; [Raft](https://raft.github.io/raft.pdf), odjeljak 5.6.
 :::
 
 ## etcd: isti ključ stvara samo jedan klijent {.example-slide .system-example}
@@ -1159,6 +1307,31 @@ Izvori: [Kleppmann, Distributed Systems](https://www.cl.cam.ac.uk/teaching/2122/
 - Što ostaje kad manjina ne napreduje? Sigurnost.
 
 Izvori: [etcd API guarantees](https://etcd.io/docs/v3.6/learning/api_guarantees/); [failure modes](https://etcd.io/docs/v3.6/op-guide/failures/); [Raft paper](https://raft.github.io/raft.pdf).
+:::
+
+## etcd: kako read-then-write ne uspijeva {.example-slide}
+
+![](assets/etcd-create.hr.svg){fig-alt="Lijevo: klijenti A i B čitaju ključ k, oba vide da ga nema, oba ga upisuju; B prepisuje A i oba misle da su stvorila ključ. Desno: svaki klijent šalje jednu transakciju ako k ne postoji upiši; A uspijeva, B ne uspijeva i dobiva vrijednost A." height=430px}
+
+Rješenje nije sporiji klijent ni dulji timeout, nego **jedan nedjeljiv korak** na poslužitelju.
+
+::: {.notes}
+- **Priča:** Ilustriramo invarijantu s prethodnog slajda: isti cilj, dva načina, jedan pada.
+
+- **Sažetak:**
+  - Read-then-write: GET pa PUT kao dva poziva. Između čitanja i upisa drugi klijent čita isto stanje (prozor utrke); oba PUT-a uspijevaju, B prepisuje A, oba misle da su stvorila ključ.
+  - Create-if-absent: jedna transakcija (usporedi da ključ ne postoji, tada upiši, inače pročitaj). A uspijeva; B dobiva „neuspjelo” i postojeću vrijednost.
+  - Rješenje je nedjeljiv korak na poslužitelju, ne vrijeme ni sreća.
+
+- Pitati: koliko velik mora biti prozor utrke da bi se dogodio? (Bilo koji; ponovni pokušaji ga čine vjerojatnim.)
+
+- Ista utrka kao kod ponovnog pokušaja predaje (A i B), samo s dva klijenta.
+
+- etcd: Txn s usporedbom create_revision(k) = 0, Then Put, Else Get; odgovor nosi zastavicu succeeded.
+
+- Bez nedjeljivog koraka u bazi: jedinstveni ključ (UNIQUE) ili zaključavanje; slijedi u predavanjima o transakcijama.
+
+Izvori: [etcd v3.6, API guarantees](https://etcd.io/docs/v3.6/learning/api_guarantees/); [etcd v3.6, KV API: Transaction](https://etcd.io/docs/v3.6/learning/api/).
 :::
 
 ## Cassandra: što odgovor obećava? {.example-slide .system-example .dense-table}

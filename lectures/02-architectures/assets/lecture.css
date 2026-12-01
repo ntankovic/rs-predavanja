@@ -61,3 +61,8 @@
 .reveal .latency-kicker { display: block; font-size: 16px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: #546573; }
 .reveal .latency-big { display: block; font-size: 29px; font-weight: 700; line-height: 1.2; color: #18344b; margin-bottom: 4px; }
 .reveal .latency-problem .latency-big { color: #b33e44; }
+
+/* Common-mistake callout: amber warning box. */
+.reveal .common-mistake { margin-top: 0.6em; padding: 0.45em 0.9em 0.35em; background: #fff6e8; border-left: 8px solid #d08a1f; border-radius: 8px; }
+.reveal .common-mistake > p:first-child { margin: 0 0 0.25em; color: #8a4b08; }
+.reveal .common-mistake ul { margin-top: 0.1em; margin-bottom: 0.1em; }

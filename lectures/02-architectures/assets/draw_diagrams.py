@@ -203,7 +203,7 @@ for i, (a, b) in enumerate(rows):
     f.text(760, 100 + i * 70, a, 19, INK, 700, 'start')
     f.text(760, 126 + i * 70, b, 17, GRAY, 400, 'start')
 f.arrow([(1090, 90), (1090, 360)], 'gray')
-f.text(930, 400, 'Što je granica šira:', 17, GRAY); f.text(930, 424, 'neovisniji ispadi, skuplja komunikacija', 17, GRAY)
+f.text(930, 400, 'Što šira granica razdvaja komponente:', 17, GRAY); f.text(930, 424, 'neovisniji ispadi, skuplja komunikacija', 17, GRAY)
 f.save('deployment-boundaries')
 
 # 8. Same services, two deployments: Compose on one host, Swarm on three nodes.
