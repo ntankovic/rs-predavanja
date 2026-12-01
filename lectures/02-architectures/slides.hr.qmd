@@ -1,6 +1,6 @@
 ---
 title: "Arhitekture i granice usluga"
-version: "2.4"
+version: "1.14"
 subtitle: "Raspodijeljeni sustavi · Predavanje 02"
 author: "izv. prof. dr. sc. Nikola Tanković"
 institute: "Fakultet informatike Sveučilišta Jurja Dobrile u Puli"

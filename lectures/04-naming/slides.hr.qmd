@@ -1,6 +1,6 @@
 ---
 title: "Nazivlje i otkrivanje usluga"
-version: "2.3"
+version: "1.13"
 subtitle: "Raspodijeljeni sustavi · Predavanje 04"
 author: "izv. prof. dr. sc. Nikola Tanković"
 institute: "Fakultet informatike Sveučilišta Jurja Dobrile u Puli"
