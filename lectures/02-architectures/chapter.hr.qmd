@@ -23,13 +23,13 @@ Nakon ovog predavanja trebali biste moći:
 
 **Opseg predavanja:** ovdje biramo *gdje* su komponente i *kako* su povezane. Kako se poruke točno šalju (RPC, serijalizacija, istek čekanja) obrađuje predavanje 03, redovi poruka predavanje 10, a replikacija podataka predavanje 06. Portal za predaju projekata i dalje je zamišljeni primjer, a ne stvarni sustav sveučilišta.
 
-## Primjer: portal pred rok
+## Primjer: pola sata prije roka
 
-U predavanju 01 pratili smo jednu predaju projekta kroz portal. Sada portal raste. Nastavnici traže novu funkciju: nakon prijenosa portal treba **provjeriti projekt**. Provjera raspakira ZIP datoteku s Unity projektom, provjeri očekivanu strukturu mapa i skenira datoteke na zlonamjerni kod. Provjera intenzivno koristi procesor i traje znatno dulje od običnog zahtjeva.
+U predavanju 01 pratili smo jednu predaju projekta kroz portal. Nakon prijenosa portal **provjerava projekt**: provjera raspakira ZIP datoteku s Unity projektom, provjeri očekivanu strukturu mapa i skenira datoteke na zlonamjerni kod. Provjera intenzivno koristi procesor i traje znatno dulje od običnog zahtjeva.
 
-Portal je zasad jedan program: prijava korisnika, predaja i rokovi nalaze se u istom procesu i dijele jednu bazu. Najjednostavnije je u njega dodati i provjeru, ali zamislimo što se tada događa večer prije roka, kada stotine studenata predaju projekte gotovo istodobno. Provjere zauzimaju procesor pa se usporavaju i dijelovi koji s provjerom nemaju veze: prijava i preuzimanje radova za nastavnike. Pogreška u biblioteci za raspakiravanje ruši proces. Budući da je sve u istom procesu, nitko ne može predati projekt dok se portal ponovno ne pokrene. Popravak provjere traži novo izdanje cijelog portala.
+Portal je jedan program: prijava korisnika, predaja, rokovi i provjera nalaze se u istom procesu i dijele jednu bazu. Dok predaje stižu jedna po jedna, to ne smeta. Problem nastaje pola sata prije roka, kada stotine studenata predaju projekte gotovo istodobno. Provjere zauzimaju procesor pa se usporavaju i dijelovi koji s provjerom nemaju veze: prijava i preuzimanje radova za nastavnike. Pogreška u biblioteci za raspakiravanje ruši proces. Budući da je sve u istom procesu, nitko ne može predati projekt dok se portal ponovno ne pokrene. Popravak provjere traži novo izdanje cijelog portala.
 
-**Pitanje za ovo predavanje:** kamo staviti provjeru projekta? U isti program kao ostatak portala, u zasebnu uslugu ili „ovisi”? Da bismo odgovorili, trebamo rječnik za opis arhitekture i način da procijenimo što pojedina podjela košta.
+**Pitanje za ovo predavanje:** treba li provjeru projekta izdvojiti? Ostaviti je u istom programu kao ostatak portala, izdvojiti je u zasebnu uslugu ili „ovisi”? Da bismo odgovorili, trebamo rječnik za opis arhitekture i način da procijenimo što pojedina podjela košta.
 
 ### Za početak: računi 1, 2, 3, …
 
@@ -215,7 +215,7 @@ Isti skup usluga možemo pokrenuti na dva načina. U našem primjeru Docker Comp
 
 Logička arhitektura je ista, ali se granice ispada razlikuju. Swarm ne rješava sve: ako baza drži podatke na lokalnom disku čvora 2, novi kontejner baze na drugom čvoru neće imati te podatke. Za to su potrebne kopije podataka, odnosno replikacija.
 
-## Natrag na početak: kamo s provjerom?
+## Natrag na početak: izdvojiti provjeru?
 
 Sada možemo obrazložiti odgovor. Provjera projekta zaslužuje zasebnu uslugu jer:
 

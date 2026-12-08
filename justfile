@@ -48,6 +48,11 @@ all lang="en":
 # Build all materials and check the generated PDFs and slide decks.
 test: (all "en")
     python3 scripts/verify_builds.py
+    python3 scripts/check_deck_config.py
+
+# Fail if a committed deck was built from an older shared slide config (rebuild it).
+deck-check:
+    python3 scripts/check_deck_config.py
 
 # Compare English and Croatian slide structure, timing, reveals and references.
 language-check name="01-foundations":

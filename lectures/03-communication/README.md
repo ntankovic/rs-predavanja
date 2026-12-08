@@ -16,41 +16,42 @@
 
 ## Story
 
-Opens with the Lecture 02 closing challenge (notification sent twice). Running question: the portal calls `SnimiPredaju` on the submission service to record a submission, gets no reply within 2 s; may it call again? A duplicate is a second record of the same submission (Lecture 01 invariant). (vote A/B/C). Concepts follow the question: local vs remote call → request–response and three outcomes → RPC and stubs → gRPC contract and Python client → serialization (JSON 79 B vs Protobuf 30 B, measured) → compatible contract changes → recap of Histories A–C for this call → deadlines in gRPC (with a measured experiment) → choosing and propagating deadlines → retry semantics → multiplied retries → gRPC retry policy → idempotency → idempotency key → atomic key and effect → simulator → back to the vote → anti-patterns → recap → design challenge (two devices; email before saving).
+Opens with the Lecture 02 closing challenge (notification sent twice). Running question: the portal calls `SnimiPredaju` on the submission service to record a submission, gets no reply within 2 s; may it call again? A duplicate is a second record of the same submission (Lecture 01 invariant). (vote A/B/C). Concepts follow the question: recap from 01 (request–response, three outcomes of a timeout) → RPC and stubs → serialization: why, how, Python/JSON example (Definition 3.3) → serialization simulator (JSON vs Protobuf bytes, with/without contract) → gRPC contract and Python client → serialization formats (JSON 79 B vs Protobuf 30 B, measured) → why not pickle (security; three separate versions: sender, format, receiver; backward/forward compatibility) → compatible contract changes → deadlines in gRPC (with a measured experiment) → choosing and propagating deadlines → retry semantics → multiplied retries → gRPC retry policy → idempotency → idempotency key → atomic key and effect → simulator → back to the vote → anti-patterns → recap → design challenge (two devices; email before saving).
 
 ## Timed outline
 
-Timings include explanation and student participation. `timing.json` is the machine-readable plan. This is a plan, not a classroom rehearsal.
+Timings include explanation and student participation. Total: 65 minutes (over the 60-minute target; see review notes). `timing.json` is the machine-readable plan. This is a plan, not a classroom rehearsal.
 
 | Slide | Minutes | Topic |
 | --- | --- | --- |
 | 1 | 0–0:30 | Komunikacija i udaljeni pozivi |
 | 2 | 0:30–1 | Evidencija prisutnosti (zajednički slajd) |
 | 3 | 1–4 | Zadatak: obavijest poslana dvaput |
-| 4 | 4–6 | Provjera ne odgovara |
+| 4 | 4–6 | Snimanje predaje ne odgovara |
 | 5 | 6–7 | Što trebamo znati da bismo odlučili? |
-| 6 | 7–9 | Lokalni i udaljeni poziv |
-| 7 | 9–11 | Zahtjev–odgovor: tri ishoda |
-| 8 | 11–13 | RPC: udaljeni poziv koji izgleda lokalno |
-| 9 | 13–16 | Tijek jednog RPC poziva |
-| 10 | 16–18 | gRPC: ugovor u datoteci `.proto` |
-| 11 | 18–20 | Poziv iz Pythona |
-| 12 | 20–22 | Serijalizacija: JSON i Protocol Buffers |
-| 13 | 22–25 | Promjena ugovora bez rušenja klijenata |
-| 14 | 25–26 | Istek čekanja ne kaže što se dogodilo |
-| 15 | 26–28 | Rok u gRPC-u |
-| 16 | 28–31 | Kako odabrati rok i prenijeti ga lancem |
-| 17 | 31–34 | Semantike ponovnih pokušaja |
-| 18 | 34–36 | Ponovni pokušaji se množe |
-| 19 | 36–38 | Ponovni pokušaj u gRPC-u |
-| 20 | 38–41 | Idempotentnost |
-| 21 | 41–44 | Ključ idempotentnosti |
-| 22 | 44–47 | Ključ i učinak u jednoj transakciji |
-| 23 | 47–52 | Simulator: ponovni pokušaj i ključ |
-| 24 | 52–54 | Natrag na početak: smije li predaja ponoviti poziv? |
-| 25 | 54–55 | 🔥 Kako napraviti loš udaljeni poziv |
-| 26 | 55–57 | Sažetak |
-| 27 | 57–60 | Osmislite sljedeći korak: dva uređaja i e-pošta |
+| 6 | 7–9 | Što već znamo iz 01 |
+| 7 | 9–11 | RPC: udaljeni poziv koji izgleda lokalno |
+| 8 | 11–13 | Serijalizacija: od objekta do bajtova |
+| 9 | 13–16 | Simulator: serijalizacija |
+| 10 | 16–19 | Tijek jednog RPC poziva |
+| 11 | 19–21 | gRPC: ugovor u datoteci `.proto` |
+| 12 | 21–23 | Poziv iz Pythona |
+| 13 | 23–25 | Serijalizacija: JSON i Protocol Buffers |
+| 14 | 25–28 | Zašto ne `pickle`? |
+| 15 | 28–31 | Promjena ugovora bez rušenja klijenata |
+| 16 | 31–33 | Rok u gRPC-u |
+| 17 | 33–36 | Kako odabrati rok i prenijeti ga lancem |
+| 18 | 36–39 | Semantike ponovnih pokušaja |
+| 19 | 39–41 | Ponovni pokušaji se množe |
+| 20 | 41–43 | Ponovni pokušaj u gRPC-u |
+| 21 | 43–46 | Idempotentnost |
+| 22 | 46–49 | Ključ idempotentnosti |
+| 23 | 49–52 | Ključ i učinak u jednoj transakciji |
+| 24 | 52–57 | Simulator: ponovni pokušaj i ključ |
+| 25 | 57–59 | Natrag na početak: smije li portal ponoviti poziv? |
+| 26 | 59–60 | 🔥 Kako napraviti loš udaljeni poziv |
+| 27 | 60–62 | Sažetak |
+| 28 | 62–65 | Osmislite sljedeći korak: dva uređaja i e-pošta |
 
 ## Language workflow
 
@@ -84,3 +85,11 @@ Croatian is written first (`chapter.hr.qmd`, `slides.hr.qmd`, `*.hr.svg/pdf`, Cr
 - Code language: Python for gRPC, JavaScript `fetch` for the browser. Confirm, or switch to the language students use in the project.
 - Waldo et al. (1994) and Birrell & Nelson (1984) could not be fetched; Waldo is mentioned only "as cited by Kleppmann", Birrell & Nelson is not cited.
 - The IETF Idempotency-Key header is an Internet-Draft (-08), not an RFC; the text says so.
+
+2026-12-07 — Lecturer request: less repetition of Lecture 01. Slides "Lokalni i udaljeni poziv", "Zahtjev–odgovor: tri ishoda" and "Istek čekanja ne kaže što se dogodilo" merged into "Što već znamo iz 01" (keeps Definition 3.1). New slide "Zašto ne `pickle`?" and chapter subsection: language-native serialization is unsafe (Python, Java docs) and couples sender and receiver to the same class/package version (scikit-learn, serialVersionUID); separate sender, format and receiver versions and state backward/forward compatibility explicitly (lecturer's framing). Sources [14]–[16] added. Still 60 minutes (26 slides). The chapter keeps its fuller local-vs-remote section. English deck/chapter not updated (still old samples).
+
+2026-12-07 — Lecturer request: new slide "Serijalizacija: od objekta do bajtova" before "Tijek jednog RPC poziva" (why bytes, how, tested Python/JSON example); Definition 3.3 moved there from the formats slide. Chapter: matching subsection in the RPC section; former "Serijalizacija" section renamed "Formati serijalizacije". Plan is now 62 minutes (lecturer decides what to tighten).
+
+2026-12-07 — Lecturer request: slide "Simulator: serijalizacija" after the serialization slide (`assets/serialization-sim.js`): editable fields of ZahtjevPredaje, toggle human-readable JSON / machine Protocol Buffers, bytes on the wire (hex + character, field colours, tag/length bytes marked), receiver view with/without the .proto contract, proto3 default values omitted. Default output verified against the measured 79 B / 30 B and the measured Protobuf hex. Plan is now 65 minutes.
+
+2026-12-07 — Lecturer: students will ask how rows 1 and 3 of "Semantike ponovnih pokušaja" differ. Table now has separate Client / Server / Effect columns; added the explanation that the client makes the difference (may give up vs. retries until confirmed), in slide, notes and chapter. Timing unchanged.

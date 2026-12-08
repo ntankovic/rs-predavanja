@@ -83,6 +83,36 @@ Pisati `fetch`, slagati JSON i čitati statusne kodove za svaki poziv između us
 **Poziv udaljene procedure (remote procedure call, RPC)** omogućuje programu da pozove funkciju koja se izvršava u drugom procesu, obično na drugom računalu, kao da je lokalna. RPC okvir pretvara argumente u poruku, šalje je, a iz poruke odgovora vraća rezultat.
 :::
 
+### Serijalizacija: od objekta do bajtova
+
+Da bi argument stigao na drugo računalo, treba ga pretvoriti u nešto što mreža može prenijeti. Mreža i disk prenose samo nizove bajtova. Objekt u memoriji programa nije takav niz: sadrži adrese drugih dijelova memorije, koje na drugom računalu ništa ne znače, a način zapisa brojeva i teksta ovisi o jeziku i platformi. Primatelj k tome može biti napisan u drugom jeziku.
+
+::: {.definition number="3.3"}
+**Serijalizacija (serialization, marshalling)** pretvara podatke iz memorije programa u niz bajtova koji se može poslati mrežom ili spremiti. **Deserijalizacija** je obrnuti postupak.
+:::
+
+Pošiljatelj prolazi kroz objekt i svako polje zapisuje u formatu koji obje strane poznaju. Primatelj čita bajtove po istim pravilima i iz njih gradi novi objekt. U Pythonu to s JSON-om izgleda ovako:
+
+```python
+import json
+from dataclasses import dataclass, asdict
+
+@dataclass
+class Predaja:
+    predaja_id: str
+    zadatak: str
+    velicina_bajtova: int
+
+predaja = Predaja("p-2026-0812", "RS-projekt", 20_971_520)
+poruka = json.dumps(asdict(predaja), separators=(",", ":")).encode()  # 79 bajtova
+kopija = Predaja(**json.loads(poruka))
+print(kopija == predaja, kopija is predaja)   # True False
+```
+
+Primatelj dobiva objekt s istim vrijednostima, ali to nije isti objekt: to je kopija. Zato promjena objekta nakon slanja ne utječe na ono što je druga strana primila. Kako izgledaju sami bajtovi i koliko ih treba, ovisi o formatu; JSON i Protocol Buffers uspoređujemo u odjeljku o formatima serijalizacije.
+
+### Stub i tijek poziva
+
 Kleppmann opisuje mehanizam ovako [1, odjeljak 1.3]. Na mjestu udaljene funkcije RPC okvir daje pozivatelju **stub**: lokalnu funkciju s istim potpisom kao prava funkcija. Stub ne izvršava pravi posao. On argumente pretvara u poruku i šalje je udaljenom čvoru. Na drugoj strani RPC okvir poruku pretvara natrag u argumente i poziva pravu funkciju. Rezultat putuje istim putem natrag, a stub ga vraća pozivatelju (@fig-rpc-flow).
 
 ![Jedan RPC poziv. Pozivatelj vidi samo poziv i povrat; serijalizaciju, slanje i deserijalizaciju obavlja RPC okvir. Vrijeme teče prema dolje. Prema Kleppmannovu prikazu [1, slajd 16], prilagođeno primjeru portala.](assets/rpc-flow.hr.pdf){#fig-rpc-flow width=100% fig-pos="H" fig-alt="Četiri stupca: portal, RPC klijent (stub), RPC poslužitelj i usluga predaje. Poziv SnimiPredaju ide do stuba, stub serijalizira argumente i šalje poruku m1 preko mreže, poslužitelj je deserijalizira i poziva funkciju. Rezultat se serijalizira, šalje kao m2, deserijalizira i vraća pozivatelju, koji cijelo vrijeme čeka."}
@@ -138,11 +168,7 @@ except grpc.RpcError as e:
 
 Poziv `stub.SnimiPredaju(...)` izgleda lokalno, ali argument `timeout` i iznimka `DEADLINE_EXCEEDED` otkrivaju da nije. Ugovor i kod u ovom poglavlju isprobani su s gRPC-om za Python (grpcio 1.63); primjer za samostalno pokretanje nalazi se u mapi `assets/kod/`.
 
-## Serijalizacija
-
-::: {.definition number="3.3"}
-**Serijalizacija (serialization, marshalling)** pretvara podatke iz memorije programa u niz bajtova koji se može poslati mrežom ili spremiti. **Deserijalizacija** je obrnuti postupak.
-:::
+## Formati serijalizacije
 
 Isti zahtjev za snimanje predaje možemo serijalizirati na dva načina. U JSON-u je to tekst od 79 bajtova kada se zapiše u jednom retku, bez razmaka; ovdje je prelomljen radi čitljivosti:
 
@@ -171,9 +197,27 @@ Razlika ne dolazi samo od kraćeg zapisa brojeva. JSON u svakoj poruci ponavlja 
 
 Brojke vrijede za ovaj primjer, a ne općenito. Kod velikih tekstualnih polja razlika je manja jer sam tekst zauzima jednako mnogo mjesta u oba formata.
 
+### Zašto ne poslati objekt kako jest?
+
+Mnogi jezici imaju vlastitu serijalizaciju objekata: Python ima modul `pickle`, a Java sučelje `Serializable`. Primamljivo je pozvati `pickle.dumps(predaja)` i poslati bajtove drugoj usluzi. Između usluga to stvara dva problema.
+
+Prvi je **sigurnost**. Dokumentacija Pythona upozorava da modul `pickle` nije siguran: moguće je složiti podatke koji pri deserijalizaciji izvršavaju proizvoljan kod, pa se ne smiju učitavati podaci iz nepouzdanog izvora [14]. Java za svoju serijalizaciju daje isto upozorenje [16]. Usluga koja prima pickle poruke izvršava ono što joj pošiljatelj pošalje.
+
+Drugi je **kompatibilnost**. Pickle ne sprema kod klase, nego samo njezin puni naziv i podatke objekta; primatelj klasu mora moći uvesti iz istog modula [14]. Pošiljatelj i primatelj tako ovise o istom kodu, često o istoj verziji paketa. scikit-learn izričito navodi da učitavanje modela spremljenog drugom verzijom paketa nije podržano i može dati neočekivane rezultate ili srušiti proces [15]. Java pri deserijalizaciji uspoređuje broj verzije klase (`serialVersionUID`) i baca `InvalidClassException` ako se razlikuje [16].
+
+Uredno rješenje razdvaja tri verzije:
+
+| Verzija | Primjer | Tko je mijenja |
+|:---|:---|:---|
+| verzija pošiljatelja | portal 2.3 | tim portala |
+| verzija **formata** (ugovora) | `predaja.proto`, poruka `ZahtjevPredaje` | dogovor obaju timova |
+| verzija primatelja | usluga predaje 1.8 | tim usluge predaje |
+
+Pošiljatelj i primatelj ne ovise jedan o drugome, nego samo o formatu. Za svaki format zato izričito navodimo kompatibilnost u dva smjera: **kompatibilnost unatrag** (backward compatibility) znači da novi kod čita poruke koje je zapisao stari kod, a **kompatibilnost unaprijed** (forward compatibility) da stari kod čita poruke koje je zapisao novi kod. JSON s dogovorenom shemom i Protocol Buffers to omogućuju jer format opisuju neovisno o jeziku i o kodu pojedine usluge.
+
 ### Promjena ugovora bez rušenja klijenata
 
-Usluge se izdaju neovisno (predavanje 02). Zato se ugovor mijenja dok stari klijenti još rade: usluga predaje može dobiti novu verziju danas, a portal tek sljedeći tjedan. Promjena mora biti **kompatibilna** u oba smjera.
+Usluge se izdaju neovisno (predavanje 02). Zato se ugovor mijenja dok stari klijenti još rade: usluga predaje može dobiti novu verziju danas, a portal tek sljedeći tjedan. Promjena mora biti **kompatibilna** u oba smjera: unatrag i unaprijed.
 
 Pretpostavimo da zahtjevu dodajemo polje `string komentar = 4;` za studentov komentar uz predaju.
 
@@ -224,13 +268,15 @@ Googleova knjiga o pouzdanosti sustava zato preporučuje **prijenos roka** (dead
 
 Kada rok istekne, klijent može odustati ili pokušati ponovno. Izbor određuje koje **jamstvo** dajemo o broju izvršavanja operacije.
 
-| Jamstvo | Koliko se puta operacija izvrši | Kako se postiže |
-|:---|:---|:---|
-| **najviše jednom** (at-most-once) | 0 ili 1 | bez ponavljanja ili tako da poslužitelj prepozna ponovljeni zahtjev i ne izvrši ga ponovno |
-| **barem jednom** (at-least-once) | 1 ili više, ako klijent primi odgovor | klijent ponavlja dok ne dobije potvrdu |
-| **učinak točno jednom** (exactly-once) | možda više puta, ali učinak je kao da je jednom | klijent ponavlja, a operacija je idempotentna ili poslužitelj prepoznaje duplikate |
+| Jamstvo | Klijent | Poslužitelj | Koliko puta nastaje učinak |
+|:---|:---|:---|:---|
+| **najviše jednom** (at-most-once) | ne ponavlja ili smije odustati | izvrši zahtjev ili prepozna ponovljeni zahtjev i ne izvrši ga ponovno | 0 ili 1: učinak može izostati |
+| **barem jednom** (at-least-once) | ponavlja dok ne dobije potvrdu | izvrši svaki pokušaj koji stigne | 1 ili više, ako klijent primi odgovor: mogući duplikati |
+| **učinak točno jednom** (exactly-once) | ponavlja dok ne dobije potvrdu | prepozna ponovljeni zahtjev ili je operacija idempotentna | točno 1 (obrada možda više puta, učinak jednom) |
 
 Kleppmann jamstva opisuje preko ponašanja klijenta: najviše jednom znači poslati zahtjev i ne ponavljati, barem jednom ponavljati do potvrde, a točno jednom ponavljati uz idempotentnost ili otkrivanje duplikata [1, odjeljak 5.1]. Jamstvo *najviše jednom* može se, međutim, postići i uz ponavljanje. Specifikacija ONC RPC-a opisuje poslužitelj koji pamti već obrađene zahtjeve prema identifikatoru transakcije koji nosi svaka poruka, kako bi osigurao „određeni stupanj” izvršavanja najviše jednom; klijent pri ponovnom slanju smije koristiti isti identifikator [13, odjeljak 5]. Isto radi ključ idempotentnosti koji uvodimo niže.
+
+Prvi i treći redak mogu imati istog poslužitelja koji prepoznaje duplikate. Razlikuje ih klijent. Kod jamstva *najviše jednom* klijent smije odustati, pa je ishod „predaja nije snimljena” dopušten. Kod jamstva *učinak točno jednom* klijent ponavlja dok ne dobije odgovor, pa predaja na kraju sigurno postoji, i to jednom.
 
 Zato je korisno jamstva složiti ovako: **učinak točno jednom = barem jednom + najviše jednom**. Klijent ponavlja dok ne dobije odgovor, a poslužitelj ponovljeni zahtjev ne izvršava ponovno ili ga izvršava bez dodatnog učinka. Isti RFC kaže i što klijent zna: ako primi odgovor, procedura je izvršena barem jednom, a ako ne primi odgovor, ne može pretpostaviti da procedura nije izvršena [13, odjeljak 5]. Naziv „točno jednom” zato treba čitati pažljivo. Mreža ne može jamčiti da će poruka biti obrađena točno jednom; možemo postići samo da ponovljena obrada nema dodatni učinak.
 
@@ -394,5 +440,8 @@ Studentica počne predaju na laptopu i, jer se ništa ne događa, isti ZIP poša
 11. M. Brooker, „Timeouts, retries, and backoff with jitter”, Amazon Builders' Library, 2019. <https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/>
 12. M. Ulrich, „Addressing Cascading Failures”, u: B. Beyer i dr. (ur.), *Site Reliability Engineering*, O'Reilly, 2016., pogl. 22. <https://sre.google/sre-book/addressing-cascading-failures/>
 13. R. Thurlow, „RPC: Remote Procedure Call Protocol Specification Version 2”, RFC 5531, svibanj 2009., odjeljak 5. <https://www.rfc-editor.org/rfc/rfc5531.html>
+14. Python Software Foundation, „pickle — Python object serialization”, dokumentacija Pythona 3. <https://docs.python.org/3/library/pickle.html>
+15. scikit-learn, „Model persistence”, odjeljak „Security & Maintainability Limitations”. <https://scikit-learn.org/stable/model_persistence.html>
+16. Oracle, „Interface Serializable”, Java SE 21 API dokumentacija. <https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/io/Serializable.html>
 
 Dodatno: J. Waldo, G. Wyant, A. Wollrath i S. Kendall, „A Note on Distributed Computing”, Sun Microsystems Laboratories, 1994., klasičan rad o tome zašto se udaljeni objekti ne mogu ponašati kao lokalni (navedeno prema [1]).

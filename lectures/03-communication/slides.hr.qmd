@@ -1,6 +1,6 @@
 ---
 title: "Komunikacija i udaljeni pozivi"
-version: "1.4"
+version: "1.8"
 subtitle: "Raspodijeljeni sustavi · Predavanje 03"
 author: "izv. prof. dr. sc. Nikola Tanković"
 institute: "Fakultet informatike Sveučilišta Jurja Dobrile u Puli"
@@ -82,55 +82,32 @@ Portal poziva **uslugu predaje**: kratak poziv `SnimiPredaju(p-2026-0812)` zapis
 - Predznanje iz 01: istek čekanja, tri povijesti, invarijanta. Iz 02: granica usluge, sinkrono i asinkrono.
 :::
 
-## Lokalni i udaljeni poziv
-
-| | Lokalni poziv | Udaljeni poziv |
-|:---|:---|:---|
-| Trajanje | nanosekunde | milisekunde ili više |
-| Ishod | vrati vrijednost ili baci iznimku | uspjeh, pogreška ili **nepoznato** |
-| Argumenti | referenca na istu memoriju | kopija pretvorena u bajtove |
-| Ispad | pozivatelj i funkcija padaju zajedno | neovisno: djelomični ispad |
-| Ponavljanje | nije potrebno | ponekad nužno, ponekad opasno |
-
-**Kod može izgledati isto; ponašanje nije isto.**
-
-::: {.notes}
-- **Priča:** Prije alata gledamo zašto udaljeni poziv uopće treba posebnu pažnju.
-
-- Svaki redak već smo vidjeli: latencija iz 02 (oko 5000 puta), djelomični ispad i tri povijesti iz 01.
-
-- Pitati: što ako nakon poziva promijenim objekt koji sam poslao? Lokalno vidi promjenu, udaljeno ne: poslana je kopija.
-
-- Klasičan rad o tome: Waldo i sur., 1994. (navodi ga Kleppmann).
-
-Izvori: [Kleppmann, Distributed Systems, odj. 1.3](https://www.cl.cam.ac.uk/teaching/2122/ConcDisSys/dist-sys-notes.pdf).
-:::
-
-## Zahtjev–odgovor: tri ishoda {.visual-definitions}
+## Što već znamo iz 01 {.visual-definitions .dense-table}
 
 ::: {.definition number="3.1"}
 U komunikaciji **zahtjev–odgovor (request–response)** klijent šalje poruku zahtjeva i čeka poruku odgovora koja se na taj zahtjev odnosi.
 :::
 
-```js
-try {
-  const odgovor = await fetch("/predaje", { method: "POST", body: zip,
-                                            signal: AbortSignal.timeout(30_000) });
-  if (odgovor.ok) prikaziPotvrdu(await odgovor.json());  // 1. uspjeh
-  else prikaziPogresku(odgovor.status);                    // 2. pogreška poslužitelja
-} catch (e) {
-  prikaziNepoznato();                       // 3. nema odgovora: ishod nepoznat
-}
-```
+Udaljeni poziv traje **milisekunde**, šalje **kopiju** argumenata, a pozivatelj i usluga **ispadaju neovisno**.
+
+| Nema odgovora na `SnimiPredaju` jer… | Je li predaja snimljena? |
+|:---|:---|
+| se zahtjev izgubio | ne |
+| snimanje je sporo i još traje | da, uskoro |
+| je snimanje gotovo, a odgovor se izgubio | da |
+
+**Ishod je nepoznat:** ponoviti je sigurno samo u prvom retku, a portal ne zna koji je redak istinit.
 
 ::: {.notes}
-- **Priča:** Najpoznatiji zahtjev–odgovor je HTTP; studenti ga znaju iz Web aplikacija.
+- **Priča:** Kratko ponavljanje iz 01, sada za naš poziv; danas gradimo alate za treći ishod.
 
-- Prva dva ishoda su odgovori. Treći je izostanak odgovora: izgubljen zahtjev, spora obrada ili izgubljen odgovor.
+- Tri ishoda zahtjeva: uspjeh, pogreška, nema odgovora. Treći je izostanak odgovora, ne odgovor.
 
-- fetch sam nema rok; AbortSignal.timeout ga postavlja.
+- Pitati: što ako nakon poziva promijenim objekt koji sam poslao? Lokalno pozvana funkcija vidi promjenu, udaljena ne: poslana je kopija.
 
-- Pitati: što piše korisniku u grani 3? Očekivano: „ne znamo je li predano”, ne „pogreška, pokušajte ponovno”.
+- Pitati: što portal piše studentu kad nema odgovora? Očekivano: „ne znamo je li predano”, ne „pogreška, pokušajte ponovno”.
+
+- Latencija iz 02 (oko 5000 puta), djelomični ispad i tri povijesti iz 01; ne zadržavati se.
 
 Izvori: [Kleppmann, Distributed Systems, odj. 1.3](https://www.cl.cam.ac.uk/teaching/2122/ConcDisSys/dist-sys-notes.pdf).
 :::
@@ -153,6 +130,63 @@ Izvori: [Kleppmann, Distributed Systems, odj. 1.3](https://www.cl.cam.ac.uk/teac
 - Zamka: izgleda lokalno, a nije. Kleppmannova četiri pitanja: pad tijekom poziva, izgubljena poruka, zakašnjela poruka, je li sigurno ponoviti.
 
 Izvori: [Kleppmann, Distributed Systems, odj. 1.3](https://www.cl.cam.ac.uk/teaching/2122/ConcDisSys/dist-sys-notes.pdf).
+:::
+
+## Serijalizacija: od objekta do bajtova {.visual-definitions .code-slide}
+
+**Zašto?** Mreža prenosi samo **bajtove**. Objekt u memoriji sadrži adrese koje na drugom računalu ništa ne znače, a primatelj može biti napisan u drugom jeziku.
+
+::: {.definition number="3.3"}
+**Serijalizacija (marshalling)** pretvara podatke iz memorije u niz bajtova za slanje ili spremanje; **deserijalizacija** je obrnuti postupak.
+:::
+
+```python
+predaja = Predaja("p-2026-0812", "RS-projekt", 20_971_520)
+
+poruka = json.dumps(asdict(predaja)).encode()   # serijalizacija: objekt → bajtovi
+#  ... mreža prenosi samo bajtove ...
+kopija = Predaja(**json.loads(poruka))          # deserijalizacija: bajtovi → novi objekt
+```
+
+**Kako?** Pošiljatelj zapisuje svako polje u **dogovorenom formatu**; primatelj iz bajtova gradi **novi objekt**: kopiju, ne isti objekt.
+
+::: {.notes}
+- **Priča:** Prije nego što otvorimo RPC „kutiju”, vidimo što stub radi s argumentima.
+
+- Zašto: pokazivač (adresa 0x7f…) vrijedi samo u jednom procesu; brojevi i tekst se u različitim jezicima i na različitim računalima zapisuju različito.
+
+- Kako: proći kroz objekt, svako polje zapisati u formatu koji obje strane poznaju (ovdje JSON), primatelj čita istim pravilima.
+
+- Primjer je isproban (Python 3): kopija == predaja je True, kopija is predaja je False. Bez razmaka (separators) poruka ima 79 bajtova, isti broj kao na slajdu s formatima.
+
+- Veza sa slajdom 6: „šalje kopiju argumenata”. Promjena objekta nakon slanja ne vidi se na drugoj strani.
+
+- Pitati: koji format znate iz Web aplikacija? JSON. Za nekoliko slajdova: postoji li kraći?
+:::
+
+## Simulator: serijalizacija
+
+```{=html}
+<div class="sz-widget"></div>
+<script src="assets/serialization-sim.js"></script>
+```
+
+::: {.notes}
+- **Priča:** Isti objekt `Predaja`, dva formata; gledamo stvarne bajtove na mreži.
+
+- Zadano: JSON, 79 B. Nazivi polja i navodnici putuju u svakoj poruci; broj 20971520 je 8 znakova, 8 bajtova.
+
+- Prebaciti na Protocol Buffers: 30 B. Tamni bajtovi: oznaka polja (P1 = 0a: polje 1, duljina slijedi) i duljina (L). Tekst je i dalje čitljiv, struktura nije.
+
+- Broj kao varint: 4 bajta (18 je oznaka polja 3). Upisati 100 pa 1000: kada naraste na dva bajta? Kod 128.
+
+- Isključiti „primatelj ima ugovor”: primatelj vidi samo brojeve polja. Bez .proto ne zna što su.
+
+- Obrisati zadatak (prazan niz): JSON i dalje šalje "zadatak":"", Protobuf polje izostavlja (proto3 ne šalje zadanu vrijednost).
+
+- Pitati: upisati č u zadatak; koliko bajtova? Dva (UTF-8) u oba formata.
+
+- Prijelaz: tko je stvarno napisao ove bajtove? Stub; pogledajmo cijeli tijek poziva.
 :::
 
 ## Tijek jednog RPC poziva
@@ -246,9 +280,7 @@ except grpc.RpcError as e:
 
 ## Serijalizacija: JSON i Protocol Buffers {.dense-table}
 
-::: {.definition number="3.3"}
-**Serijalizacija (marshalling)** pretvara podatke iz memorije u niz bajtova za slanje ili spremanje; **deserijalizacija** je obrnuti postupak.
-:::
+Isti zahtjev `SnimiPredaju`, dva formata:
 
 | | JSON | Protocol Buffers |
 |:---|:---|:---|
@@ -272,6 +304,37 @@ except grpc.RpcError as e:
 Izvori: [Protocol Buffers, Encoding](https://protobuf.dev/programming-guides/encoding/).
 :::
 
+## Zašto ne `pickle`? {.dense-table}
+
+`pickle.dumps(predaja)` serijalizira i Python objekt. Između usluga to stvara dva problema:
+
+- **Sigurnost:** `pickle.loads` može **izvršiti proizvoljan kod** koji je netko ugradio u poruku.
+- **Kompatibilnost:** u poruku ulazi samo **naziv** klase; primatelj mora imati istu klasu, često **istu verziju paketa**.
+
+| Tri odvojene verzije | Primjer |
+|:---|:---|
+| verzija pošiljatelja | portal 2.3 |
+| verzija **formata** (ugovora) | `predaja.proto`, poruka `ZahtjevPredaje` |
+| verzija primatelja | usluga predaje 1.8 |
+
+**Obje strane ovise samo o formatu.** Kompatibilnost navodimo izričito: **unatrag** (novi kod čita stare poruke) i **unaprijed** (stari kod čita nove poruke).
+
+::: {.notes}
+- **Priča:** Najlakše je poslati objekt kako jest; zato i ne valja.
+
+- Sigurnost: dokumentacija Pythona izričito kaže da pickle nije siguran i da se ne smije učitati iz nepouzdanog izvora. Java ima isto upozorenje za svoju serijalizaciju.
+
+- Kompatibilnost: klasa se pickla po nazivu, ne s kodom; primatelj je mora moći uvesti. scikit-learn: učitavanje modela spremljenog drugom verzijom „entirely unsupported and inadvisable”. Java: različit serialVersionUID → InvalidClassException.
+
+- Ideja: pošiljatelj, format i primatelj imaju svaki svoju verziju. Tako se portal i usluga predaje izdaju neovisno (02), a dogovaraju samo format.
+
+- Pitati: smije li usluga predaje biti na 1.8, a portal na 2.3? Da, ako oba podržavaju isti format.
+
+- Prijelaz: kako mijenjati format, a da ni jedna strana ne padne?
+
+Izvori: [Python, pickle](https://docs.python.org/3/library/pickle.html); [scikit-learn, Model persistence](https://scikit-learn.org/stable/model_persistence.html); [Java, Serializable](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/io/Serializable.html).
+:::
+
 ## Promjena ugovora bez rušenja klijenata
 
 Dodajemo polje `string jezik = 4;`. Usluge se izdaju **neovisno**.
@@ -292,22 +355,6 @@ Dodajemo polje `string jezik = 4;`. Usluge se izdaju **neovisno**.
 - Kontrast: u JSON-u je preimenovanje polja nekompatibilno (šalje se naziv), u protobufu nije; u protobufu je nekompatibilna promjena broja.
 
 Izvori: [Protocol Buffers, Language Guide (proto 3)](https://protobuf.dev/programming-guides/proto3/); [Proto Best Practices](https://protobuf.dev/best-practices/dos-donts/).
-:::
-
-## Istek čekanja ne kaže što se dogodilo
-
-| Što se dogodilo sa `SnimiPredaju` | Je li predaja snimljena? |
-|:---|:---|
-| zahtjev se izgubio | ne |
-| snimanje je sporo i još traje | da, uskoro |
-| snimanje je gotovo, odgovor se izgubio | da |
-
-**Ponoviti je sigurno samo u prvom retku, a njega klijent ne može razlikovati od ostalih.**
-
-::: {.notes}
-- **Priča:** Podsjetnik na tri povijesti iz 01, sada za naš RPC poziv.
-
-- Kratko: studenti ovo znaju; cilj je postaviti pitanje roka i ponavljanja.
 :::
 
 ## Rok u gRPC-u {.visual-definitions}
@@ -354,20 +401,24 @@ Izvori: [Brooker, Timeouts, retries, and backoff with jitter](https://aws.amazon
 
 ## Semantike ponovnih pokušaja {.dense-table}
 
-| Jamstvo | Koliko se puta operacija izvrši | Kako se postiže |
-|:---|:---|:---|
-| **najviše jednom** (at-most-once) | 0 ili 1 | bez ponavljanja **ili** poslužitelj prepoznaje ponovljeni zahtjev i ne izvršava ga |
-| **barem jednom** (at-least-once) | 1 ili više, ako stigne odgovor | klijent ponavlja do potvrde |
-| **učinak točno jednom** (exactly-once) | možda više puta, ali učinak kao jednom | klijent ponavlja **+** idempotentnost ili prepoznavanje duplikata |
+| Jamstvo | Klijent | Poslužitelj | Učinak |
+|:---|:---|:---|:---|
+| **najviše jednom** (at-most-once) | ne ponavlja **ili smije odustati** | izvrši ili prepozna duplikat | **0** ili 1: predaja može izostati |
+| **barem jednom** (at-least-once) | ponavlja **do potvrde** | izvrši svaki pokušaj | 1 ili **više**: mogući duplikati |
+| **učinak točno jednom** (exactly-once) | ponavlja **do potvrde** | prepozna duplikat ili je operacija idempotentna | **točno 1** |
 
-**Učinak točno jednom = barem jednom (klijent ponavlja) + najviše jednom (poslužitelj ne izvršava duplikat).**
+**Razlika 1. i 3. retka je klijent.** Kod „najviše jednom” klijent smije odustati, pa predaje možda nema. Kod „točno jednom” ustraje do odgovora: predaja sigurno postoji, i to jednom.
 
-Bez odgovora klijent **ne zna** je li operacija izvršena.
+**Učinak točno jednom = barem jednom (klijent ustraje) + najviše jednom (poslužitelj ne izvršava duplikat).**
 
 ::: {.notes}
 - **Priča:** Kad rok istekne, biramo jamstvo: koliko se puta operacija smije izvršiti.
 
 - Jamstvo govori o broju izvršavanja, ne o broju pokušaja. „Najviše jednom” ne znači nužno jedan pokušaj.
+
+- Očekivano pitanje: po čemu se razlikuju 1. i 3. redak kad poslužitelj u oba prepoznaje duplikat? Po klijentu: u 1. smije odustati (učinak 0 je dopušten), u 3. ponavlja dok ne dobije odgovor (učinak 0 nije dopušten). Poslužitelj je isti; jamstvo 3 je jamstvo 1 plus ustrajni klijent.
+
+- Bez odgovora klijent ne zna je li operacija izvršena; zato „točno jednom” traži da ustraje.
 
 - ONC RPC (RFC 5531, odj. 5): klijent pri ponovnom slanju koristi isti identifikator transakcije (xid), a poslužitelj pamti obrađene zahtjeve i ne izvršava ih ponovno („some degree of execute-at-most-once”). Isto radi ključ idempotentnosti.
 

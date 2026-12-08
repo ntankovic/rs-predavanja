@@ -22,7 +22,7 @@
   },
   {
     "slide": 4,
-    "title": "Provjera ne odgovara",
+    "title": "Snimanje predaje ne odgovara",
     "start": 4.0,
     "end": 6.0,
     "minutes": 2
@@ -36,156 +36,163 @@
   },
   {
     "slide": 6,
-    "title": "Lokalni i udaljeni poziv",
+    "title": "Što već znamo iz 01",
     "start": 7.0,
     "end": 9.0,
     "minutes": 2
   },
   {
     "slide": 7,
-    "title": "Zahtjev–odgovor: tri ishoda",
+    "title": "RPC: udaljeni poziv koji izgleda lokalno",
     "start": 9.0,
     "end": 11.0,
     "minutes": 2
   },
   {
     "slide": 8,
-    "title": "RPC: udaljeni poziv koji izgleda lokalno",
+    "title": "Serijalizacija: od objekta do bajtova",
     "start": 11.0,
     "end": 13.0,
     "minutes": 2
   },
   {
     "slide": 9,
-    "title": "Tijek jednog RPC poziva",
+    "title": "Simulator: serijalizacija",
     "start": 13.0,
     "end": 16.0,
     "minutes": 3
   },
   {
     "slide": 10,
-    "title": "gRPC: ugovor u datoteci `.proto`",
+    "title": "Tijek jednog RPC poziva",
     "start": 16.0,
-    "end": 18.0,
-    "minutes": 2
+    "end": 19.0,
+    "minutes": 3
   },
   {
     "slide": 11,
-    "title": "Poziv iz Pythona",
-    "start": 18.0,
-    "end": 20.0,
+    "title": "gRPC: ugovor u datoteci `.proto`",
+    "start": 19.0,
+    "end": 21.0,
     "minutes": 2
   },
   {
     "slide": 12,
-    "title": "Serijalizacija: JSON i Protocol Buffers",
-    "start": 20.0,
-    "end": 22.0,
+    "title": "Poziv iz Pythona",
+    "start": 21.0,
+    "end": 23.0,
     "minutes": 2
   },
   {
     "slide": 13,
-    "title": "Promjena ugovora bez rušenja klijenata",
-    "start": 22.0,
+    "title": "Serijalizacija: JSON i Protocol Buffers",
+    "start": 23.0,
     "end": 25.0,
-    "minutes": 3
-  },
-  {
-    "slide": 14,
-    "title": "Istek čekanja ne kaže što se dogodilo",
-    "start": 25.0,
-    "end": 26.0,
-    "minutes": 1
-  },
-  {
-    "slide": 15,
-    "title": "Rok u gRPC-u",
-    "start": 26.0,
-    "end": 28.0,
     "minutes": 2
   },
   {
-    "slide": 16,
-    "title": "Kako odabrati rok i prenijeti ga lancem",
+    "slide": 14,
+    "title": "Zašto ne `pickle`?",
+    "start": 25.0,
+    "end": 28.0,
+    "minutes": 3
+  },
+  {
+    "slide": 15,
+    "title": "Promjena ugovora bez rušenja klijenata",
     "start": 28.0,
     "end": 31.0,
     "minutes": 3
   },
   {
-    "slide": 17,
-    "title": "Semantike ponovnih pokušaja",
+    "slide": 16,
+    "title": "Rok u gRPC-u",
     "start": 31.0,
-    "end": 34.0,
+    "end": 33.0,
+    "minutes": 2
+  },
+  {
+    "slide": 17,
+    "title": "Kako odabrati rok i prenijeti ga lancem",
+    "start": 33.0,
+    "end": 36.0,
     "minutes": 3
   },
   {
     "slide": 18,
-    "title": "Ponovni pokušaji se množe",
-    "start": 34.0,
-    "end": 36.0,
-    "minutes": 2
+    "title": "Semantike ponovnih pokušaja",
+    "start": 36.0,
+    "end": 39.0,
+    "minutes": 3
   },
   {
     "slide": 19,
-    "title": "Ponovni pokušaj u gRPC-u",
-    "start": 36.0,
-    "end": 38.0,
+    "title": "Ponovni pokušaji se množe",
+    "start": 39.0,
+    "end": 41.0,
     "minutes": 2
   },
   {
     "slide": 20,
-    "title": "Idempotentnost",
-    "start": 38.0,
-    "end": 41.0,
-    "minutes": 3
+    "title": "Ponovni pokušaj u gRPC-u",
+    "start": 41.0,
+    "end": 43.0,
+    "minutes": 2
   },
   {
     "slide": 21,
-    "title": "Ključ idempotentnosti",
-    "start": 41.0,
-    "end": 44.0,
+    "title": "Idempotentnost",
+    "start": 43.0,
+    "end": 46.0,
     "minutes": 3
   },
   {
     "slide": 22,
-    "title": "Ključ i učinak u jednoj transakciji",
-    "start": 44.0,
-    "end": 47.0,
+    "title": "Ključ idempotentnosti",
+    "start": 46.0,
+    "end": 49.0,
     "minutes": 3
   },
   {
     "slide": 23,
-    "title": "Simulator: ponovni pokušaj i ključ",
-    "start": 47.0,
+    "title": "Ključ i učinak u jednoj transakciji",
+    "start": 49.0,
     "end": 52.0,
-    "minutes": 5
+    "minutes": 3
   },
   {
     "slide": 24,
-    "title": "Natrag na početak: smije li predaja ponoviti poziv?",
+    "title": "Simulator: ponovni pokušaj i ključ",
     "start": 52.0,
-    "end": 54.0,
-    "minutes": 2
+    "end": 57.0,
+    "minutes": 5
   },
   {
     "slide": 25,
-    "title": "🔥 Kako napraviti loš udaljeni poziv",
-    "start": 54.0,
-    "end": 55.0,
-    "minutes": 1
-  },
-  {
-    "slide": 26,
-    "title": "Sažetak",
-    "start": 55.0,
-    "end": 57.0,
+    "title": "Natrag na početak: smije li portal ponoviti poziv?",
+    "start": 57.0,
+    "end": 59.0,
     "minutes": 2
   },
   {
-    "slide": 27,
-    "title": "Osmislite sljedeći korak: dva uređaja i e-pošta",
-    "start": 57.0,
+    "slide": 26,
+    "title": "🔥 Kako napraviti loš udaljeni poziv",
+    "start": 59.0,
     "end": 60.0,
+    "minutes": 1
+  },
+  {
+    "slide": 27,
+    "title": "Sažetak",
+    "start": 60.0,
+    "end": 62.0,
+    "minutes": 2
+  },
+  {
+    "slide": 28,
+    "title": "Osmislite sljedeći korak: dva uređaja i e-pošta",
+    "start": 62.0,
+    "end": 65.0,
     "minutes": 3
   }
 ]

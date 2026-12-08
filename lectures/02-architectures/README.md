@@ -28,7 +28,7 @@ Timings include explanation and student participation. `timing.json` is the mach
 | 1 | 0–0.5 | Arhitekture i granice usluga |
 | 2 | 0.5–1 | Evidencija prisutnosti (zajednički slajd) |
 | 3 | 1–4 | Domaća zadaća: računi 1, 2, 3, … |
-| 4 | 4–6 | Portal pred rok |
+| 4 | 4–6 | Pola sata prije roka |
 | 5 | 6–7 | Što trebamo znati da bismo odlučili? |
 | 6 | 7–9 | Logička organizacija i fizički smještaj |
 | 7 | 9–11 | Klijent–poslužitelj |
@@ -50,7 +50,7 @@ Timings include explanation and student participation. `timing.json` is the mach
 | 23 | 43–45 | Klaster s koordinatorom: Spark |
 | 24 | 45–48 | Granice razmještaja |
 | 25 | 48–50 | Ista arhitektura, različiti ispadi |
-| 26 | 50–53 | Natrag na početak: kamo s provjerom? |
+| 26 | 50–53 | Natrag na početak: izdvojiti provjeru? |
 | 27 | 53–55 | 🔥 Kako napraviti lošu granicu |
 | 28 | 55–57 | Sažetak |
 | 29 | 57–61 | Osmislite sljedeći korak: obavijesti nastavniku |

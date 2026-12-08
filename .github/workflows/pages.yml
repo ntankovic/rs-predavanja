@@ -10,6 +10,8 @@ on:
       - "lectures/*/slides.hr.qmd"
       - "lectures/*/timing.json"
       - "scripts/build_pages_index.py"
+      - "scripts/check_deck_config.py"
+      - "publishing/slides/revealjs.yml"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 
@@ -34,6 +36,10 @@ jobs:
           fetch-depth: 0  # full history: index shows each deck's last change time
       - uses: actions/configure-pages@v5
       # Serve each deck under its full name and a short alias, e.g. 01-foundations.html and 01.html.
+      # Refuse to deploy decks built from an older publishing/slides/revealjs.yml
+      # (e.g. missing or misaligned corner attendance QR); rebuild and commit them.
+      - name: Check decks match the shared slide config
+        run: python3 -m pip install --quiet pyyaml && python3 scripts/check_deck_config.py
       - name: Stage decks
         run: |
           mkdir _site

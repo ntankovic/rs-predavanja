@@ -1,6 +1,6 @@
 ---
 title: "Arhitekture i granice usluga"
-version: "1.14"
+version: "1.19"
 subtitle: "Raspodijeljeni sustavi · Predavanje 02"
 author: "izv. prof. dr. sc. Nikola Tanković"
 institute: "Fakultet informatike Sveučilišta Jurja Dobrile u Puli"
@@ -42,19 +42,19 @@ Više poslužitelja izdaje račune. Brojevi idu **slijedno: bez ponavljanja i be
 - Bez žrtve nema rješenja: tijekom particije ili ispada brojača čekamo ili gubimo strogi slijed (predavanja 06, 07, 09).
 :::
 
-## Portal pred rok {.example-slide}
+## Pola sata prije roka {.example-slide}
 
-Portal dobiva novu funkciju: **provjeru projekta** (raspakiraj ZIP, provjeri strukturu, skeniraj).
+Portal je **jedan program**: prijava, predaja, rokovi i **provjera projekta** (raspakiraj ZIP, provjeri strukturu, skeniraj).
 
-- Portal je danas **jedan program**: prijava, predaja i rokovi.
-- Ako provjeru dodamo u taj program, večer prije roka zauzet će procesor: **usporavaju se prijava i preuzimanja**.
-- Pogreška u raspakiravanju tada **sruši proces**: nitko ne može predati.
+- Pola sata prije roka stotine studenata predaju odjednom.
+- Provjere zauzmu procesor: **usporavaju se i prijava i preuzimanja**.
+- Pogreška u raspakiravanju **sruši cijeli proces**: nitko ne može predati.
 
-**Kamo staviti provjeru projekta?**
+**Treba li provjeru izdvojiti?**
 
 ::: {.answer-chips}
-[**A** U isti program]{.answer-chip .answer-a}
-[**B** U zasebnu uslugu]{.answer-chip .answer-b}
+[**A** Ostaviti u istom programu]{.answer-chip .answer-a}
+[**B** Izdvojiti u zasebnu uslugu]{.answer-chip .answer-b}
 [**C** Ovisi]{.answer-chip .answer-c}
 :::
 
@@ -235,11 +235,11 @@ Izvori: [Lewis and Fowler, Microservices](https://martinfowler.com/articles/micr
 
 | Pitanje | Provjera projekta | Formatiranje datuma |
 |:---|:---|:---|
-| Jedna prepoznatljiva poslovna funkcija? | [da]{.fragment fragment-index=1} | [ne]{.fragment fragment-index=2} |
-| Vlastiti podaci? | [da: stanje provjera]{.fragment fragment-index=1} | [ne]{.fragment fragment-index=2} |
-| Drukčiji resursi ili broj replika? | [da: procesor]{.fragment fragment-index=1} | [ne]{.fragment fragment-index=2} |
-| Smije li ostatak raditi kad ovo ne radi? | [da]{.fragment fragment-index=1} | [ne]{.fragment fragment-index=2} |
-| Mijenja se drukčijim tempom? | [da: biblioteke za skeniranje]{.fragment fragment-index=1} | [ne]{.fragment fragment-index=2} |
+| Jedna prepoznatljiva poslovna funkcija? | [[✓]{.yes} [provjerava predane projekte]{.why}]{.fragment fragment-index=1} | [[✗]{.no}]{.fragment fragment-index=2} |
+| Vlastiti podaci? | [[✓]{.yes} [čuva rezultate provjera]{.why}]{.fragment fragment-index=1} | [[✗]{.no}]{.fragment fragment-index=2} |
+| Drukčiji resursi ili broj replika? | [[✓]{.yes} [troši puno procesora]{.why}]{.fragment fragment-index=1} | [[✗]{.no}]{.fragment fragment-index=2} |
+| Smije li ostatak raditi kad ovo ne radi? | [[✓]{.yes} [predaje se primaju, provjera kasni]{.why}]{.fragment fragment-index=1} | [[✗]{.no}]{.fragment fragment-index=2} |
+| Mijenja se drukčijim tempom? | [[✓]{.yes} [mijenja se biblioteka za raspakiravanje]{.why}]{.fragment fragment-index=1} | [[✗]{.no}]{.fragment fragment-index=2} |
 
 **Upozorenje:** dvije usluge koje neprestano razgovaraju vjerojatno pripadaju zajedno.
 
@@ -503,7 +503,7 @@ Izvori: [Apache Spark, Cluster Mode Overview](https://spark.apache.org/docs/late
 Izvori: [Docker, Swarm mode key concepts](https://docs.docker.com/engine/swarm/key-concepts/).
 :::
 
-## Natrag na početak: kamo s provjerom?
+## Natrag na početak: izdvojiti provjeru?
 
 **Odgovor C, ovisi. Sada znamo o čemu:**
 

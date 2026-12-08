@@ -76,6 +76,9 @@ Agent suggestions from the Croatian Lecture 03 draft; none is lecturer-approved.
 | idempotentnost, idempotentan | idempotency, idempotent | Definition 3.5 | provisional |
 | ključ idempotentnosti | idempotency key | Definition 3.6; `Idempotency-Key` header (IETF draft) | provisional |
 | sigurna metoda | safe method | RFC 9110: essentially read-only | provisional |
+| kompatibilnost unatrag | backward compatibility | Lecture 03: new code reads messages written by old code | provisional |
+| kompatibilnost unaprijed | forward compatibility | Lecture 03: old code reads messages written by new code | provisional |
+| verzija formata (ugovora) | format (contract) version | Lecture 03: versioned separately from sender and receiver (lecturer idea, 2026-12-07) | provisional |
 
 ## Lecture 04 provisional terms (2026-11-09)
 

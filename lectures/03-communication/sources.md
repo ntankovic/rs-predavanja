@@ -17,6 +17,9 @@ Accessed 2026-11-09 unless stated otherwise. Quotes were checked verbatim on the
 11. M. Brooker, "Timeouts, retries, and backoff with jitter", Amazon Builders' Library, 2019. https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/ (redirects to builder.aws.com) — "Retries can amplify the load"; retries at each layer multiply; start timeouts from downstream latency metrics and a percentile such as p99.9.
 12. M. Ulrich, "Addressing Cascading Failures", Site Reliability Engineering, ch. 22. https://sre.google/sre-book/addressing-cascading-failures/ — "a single user action may create 64 attempts (4^3) on the database"; "servers should employ deadline propagation"; tree of RPCs shares "the same absolute deadline".
 13. RFC 5531, "RPC: Remote Procedure Call Protocol Specification Version 2", May 2009, §5. https://www.rfc-editor.org/rfc/rfc5531.html — server "may wish to remember previously granted requests ... to insure some degree of execute-at-most-once semantics" using the transaction ID, and a client "may choose to reuse its previous transaction ID when retransmitting"; "If it does receive a reply, then it can infer that the procedure was executed at least once"; without a reply "it cannot assume that the remote procedure was not executed".
+14. Python, "pickle — Python object serialization". https://docs.python.org/3/library/pickle.html (accessed 2026-12-07, Python 3.15 docs) — "The pickle module is not secure. Only unpickle data you trust."; "It is possible to construct malicious pickle data which will execute arbitrary code during unpickling."; "classes are pickled by fully qualified name"; "the class definition must be importable and live in the same module as when the object was pickled".
+15. scikit-learn, "Model persistence", §11.5 Security & Maintainability Limitations. https://scikit-learn.org/stable/model_persistence.html (accessed 2026-12-07, 1.9 docs) — "models saved using one version of scikit-learn might load in other versions, however, this is entirely unsupported and inadvisable"; "could give different and unexpected results, or even crash your Python process".
+16. Oracle, "Interface Serializable", Java SE 21 API. https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/io/Serializable.html (accessed 2026-12-07) — "Deserialization of untrusted data is inherently dangerous and should be avoided."; different serialVersionUID "will result in an InvalidClassException".
 
 ## Not verified (not used as evidence)
 
@@ -34,6 +37,7 @@ Accessed 2026-11-09 unless stated otherwise. Quotes were checked verbatim on the
 
 - `assets/draw_diagrams.py` generates four original diagrams (`rpc-flow`, `deadline-chain`, `retry-multiply`, `idempotency-atomic`). `rpc-flow` is adapted from Kleppmann's RPC sequence figure [1, slide 16] (redrawn, portal example); the others are original, with numbers from [12].
 - `assets/rpc-retry.js`: original self-contained simulator (no libraries, no network).
+- `assets/serialization-sim.js`: original self-contained simulator (no libraries, no network); default bytes match the measured Protobuf/JSON output above. Encoding rules per Protocol Buffers "Encoding" [6] and proto3 default-value rule [5].
 - `assets/kod/predaja.proto`, `assets/kod/demo.py`: original runnable demo; renamed to the recording example and re-tested 2026-11-09.
 - `lecture.css`, `lecture.hr.css` copied from Lecture 02, with Lecture 03 additions at the end.
 
