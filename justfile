@@ -10,6 +10,7 @@ check:
 render name="01-foundations" lang="hr":
     python3 scripts/build.py lecture {{quote(name)}} --lang {{quote(lang)}}
     python3 scripts/build.py slides {{quote(name)}} --lang {{quote(lang)}}
+    @{{quote(just_executable())}} pages-sync
 
 # Build the complete student book PDF.
 book lang="en":
@@ -18,10 +19,12 @@ book lang="en":
 # Build one lecture PDF, e.g. just lecture 01-foundations.
 lecture name lang="hr":
     python3 scripts/build.py lecture {{quote(name)}} --lang {{quote(lang)}}
+    @{{quote(just_executable())}} pages-sync
 
 # Build one standalone HTML slide deck.
 slides name lang="hr":
     python3 scripts/build.py slides {{quote(name)}} --lang {{quote(lang)}}
+    @{{quote(just_executable())}} pages-sync
 
 # Open a built slide deck in the default browser (use en for English).
 preview name="01-foundations" lang="hr":
@@ -44,6 +47,7 @@ preview name="01-foundations" lang="hr":
 # Build every numbered lecture, every slide deck, and the complete book.
 all lang="en":
     python3 scripts/build.py all --lang {{quote(lang)}}
+    @{{quote(just_executable())}} pages-sync
 
 # Build all materials and check the generated PDFs and slide decks.
 test: (all "en")
@@ -69,3 +73,29 @@ headless-preview target="01-foundations" lang="hr":
 # Download a direct HTTPS image into project assets; never overwrite an existing file.
 download-image url destination:
     python3 scripts/download_image.py {{quote(url)}} {{quote(destination)}}
+
+# Stage the GitHub Pages site into output/site/ (not in git) as the Pages workflow does, and open its index.
+pages-preview: pages-stage
+    open "$PWD/output/site/index.html"
+
+# Refresh output/site/ after a build, but only if it already exists; a failure warns, never fails the build.
+pages-sync:
+    #!/usr/bin/env bash
+    if [ -d output/site ]; then
+        {{quote(just_executable())}} pages-stage > /dev/null && echo "output/site/ osvježen." || echo "Upozorenje: output/site/ nije osvježen (vidi: just pages-stage)." >&2
+    fi
+
+# Stage the GitHub Pages site into output/site/ as the Pages workflow does, without opening it.
+pages-stage:
+    #!/usr/bin/env bash
+    set -eu
+    rm -rf output/site
+    mkdir -p output/site/pdf
+    for f in output/hr/slides/*.html; do
+        name=$(basename "$f")
+        cp "$f" "output/site/$name"
+        cp "$f" "output/site/${name%%-*}.html"
+    done
+    cp output/hr/lectures/*.pdf output/site/pdf/ 2>/dev/null || true
+    cp assets/shared/fipu-logo.svg output/site/
+    python3 scripts/build_pages_index.py output/site
