@@ -1,0 +1,417 @@
+---
+title: "Poruke i tokovi događaja"
+version: "1.1"
+subtitle: "Raspodijeljeni sustavi · Predavanje 10"
+author: "izv. prof. dr. sc. Nikola Tanković"
+institute: "Fakultet informatike Sveučilišta Jurja Dobrile u Puli"
+title-slide-attributes:
+  data-notes: |
+    - Pozdrav. Danas: kako jedna usluga javi događaj mnogima, a da ne čeka nijednu.
+    - Najprije zadatak s kraja prošlog predavanja.
+format:
+  revealjs:
+    css:
+      - assets/lecture.css
+      - assets/lecture.hr.css
+    transition: none
+    center: false
+    width: 1120
+    height: 700
+---
+
+## Zadatak: obavijesti svima {.exercise-slide .dense-table}
+
+Kad se tema potvrdi, **pet usluga** treba saznati: Timovi, Mentori, Kalendar obrana, Obavijesti, Izvještaji.
+
+| Pitanje | Odgovor |
+|:---|:---|
+| Teme poziva svih pet i čeka? | [Ne: jedna spora usluga koči prijavu, a Teme mora znati za sve primatelje.]{.fragment fragment-index=1} |
+| Kalendar ne radi sat vremena? | [Događaj treba **čekati** negdje izvan Tema dok se Kalendar ne vrati.]{.fragment fragment-index=2} |
+| Nova usluga želi i **stare** događaje? | [Događaji se moraju **čuvati** i nakon čitanja, kao zapisnik.]{.fragment fragment-index=3} |
+
+[**Danas:** posrednik poruka, redovi i zapisnici događaja.]{.fragment fragment-index=4}
+
+::: {.notes}
+- **Priča:** Zatvaramo izazov iz 09; koreografija s mnogo primatelja traži nekoga tko čuva događaje između usluga.
+
+- Pitati dvoje-troje studenata prije otkrivanja.
+:::
+
+## Dvije iste e-poruke {.example-slide}
+
+Obavijesti primi „tema 12 potvrđena”, upiše obavijest (e-pošta odlazi iz outboxa) i **sruši se prije potvrde** posredniku. Posrednik poruku isporuči ponovno. Tim dobiva **dvije** e-poruke.
+
+**Kako to popraviti?**
+
+::: {.answer-chips}
+[**A** Posrednik s isporukom „točno jednom”]{.answer-chip .answer-a}
+[**B** Potrošač pamti ID-eve obrađenih događaja]{.answer-chip .answer-b}
+[**C** Potvrditi poruku prije obrade]{.answer-chip .answer-c}
+:::
+
+::: {.vote-explain}
+- **A:** posrednik jamči da svaku poruku isporuči samo jednom.
+- **B:** prije upisa provjeri je li događaj već obrađen.
+- **C:** posrednik odmah zaboravi poruku, pa je ne može ponoviti.
+:::
+
+::: {.notes}
+- **Priča:** Ovo je ishod predavanja: zašto potrošač može vidjeti isti događaj dvaput.
+
+- Glasanje 30 s; po jedan student brani svaki odgovor. Ne otkrivati odgovor.
+:::
+
+## Što trebamo znati da bismo odlučili?
+
+- Što radi **posrednik** i čime se razlikuju **red** i **objavi-pretplati**?
+- Kada posrednik **ponavlja** isporuku i što to znači za potrošača?
+- Kojim redom poruke stižu: **FIFO**, **uzročno**, **totalno**?
+- Što je **zapisnik događaja** i zašto **particije**?
+- Što kad proizvođač piše brže nego što potrošač čita?
+
+::: {.notes}
+- **Priča:** Pet pitanja čine plan predavanja.
+:::
+
+## Posrednik poruka {.visual-definitions}
+
+::: {.definition number="10.1"}
+**Posrednik poruka (message broker)** prima poruke od **proizvođača** i čuva ih dok ih **potrošači** ne preuzmu. Proizvođač ne zna tko čita, a potrošač ne mora raditi kad je poruka poslana.
+:::
+
+- 03: poziv (RPC) čeka odgovor; ovdje Teme samo **objavi** i nastavi.
+- Ako Kalendar ne radi sat vremena, poruke ga čekaju kod posrednika.
+- Cijena: još jedan sustav koji treba održavati, i odgovor stiže **kasnije**.
+
+::: {.notes}
+- **Priča:** Posrednik razdvaja usluge u vremenu: to je odgovor na drugo pitanje iz zadatka.
+
+- Primjeri: RabbitMQ, Amazon SQS, Apache Kafka; detalje svakoga ne učimo napamet.
+:::
+
+## Red i objavi-pretplati
+
+![](assets/queue-pubsub.hr.svg){fig-alt="Lijevo red: Teme stavlja poruke m1, m2, m3 u red; radnik 1 dobiva m1 i m3, radnik 2 dobiva m2; svaku poruku obradi jedan radnik. Desno objavi-pretplati: Teme objavljuje u kanal tema potvrđena; Obavijesti, Kalendar i Izvještaji dobivaju svaki svoju kopiju." height=440px}
+
+::: {.notes}
+- **Priča:** Dva obrasca: posao podijeliti među radnicima, ili događaj javiti svima.
+
+- RabbitMQ: fanout razmjena (exchange) šalje kopiju poruke u sve povezane redove; više radnika na jednom redu dijeli poruke redom (round-robin).
+
+- Obrasci se kombiniraju: svaki pretplatnik ima svoj red i u njemu više radnika.
+
+Izvori: [RabbitMQ, AMQP 0-9-1 concepts](https://www.rabbitmq.com/tutorials/amqp-concepts); [RabbitMQ, Work Queues](https://www.rabbitmq.com/tutorials/tutorial-two-python).
+:::
+
+## Potvrda primitka i ponovna isporuka {.visual-definitions}
+
+::: {.definition number="10.2"}
+**Potvrda (ack)** je poruka potrošača posredniku: „obradio sam, možeš zaboraviti”. Poruka bez potvrde se **ponovno isporučuje** kad se potrošač sruši ili mu istekne vrijeme.
+:::
+
+![](assets/ack-redelivery.hr.svg){fig-alt="Posrednik isporučuje m potrošaču Obavijesti 1, koji šalje e-poštu i sruši se prije potvrde. Posrednik ponovno isporučuje m potrošaču Obavijesti 2, koji ponovno šalje e-poštu i potvrđuje. Student dobiva dvije e-poruke." height=330px}
+
+::: {.notes}
+- **Priča:** Posrednik ne može znati je li se potrošač srušio prije ili poslije obrade.
+
+- RabbitMQ: nepotvrđena poruka vraća se u red kad se kanal ili veza zatvori; ponovna isporuka ima oznaku redeliver.
+
+- SQS radi isto preko vremena vidljivosti (08).
+
+Izvori: [RabbitMQ, Consumer Acknowledgements](https://www.rabbitmq.com/docs/confirms).
+:::
+
+## Potvrditi prije ili poslije obrade? {.visual-definitions}
+
+![](assets/delivery-semantics.hr.svg){fig-alt="Potvrdi pa obradi: rušenje između koraka, obrada se ne izvodi, najviše jednom, poruka izgubljena. Obradi pa potvrdi: rušenje između koraka, potvrda se ne izvodi, barem jednom, obrada dvaput." height=330px}
+
+::: {.definition number="10.3"}
+**Isporuka barem jednom** (obradi pa potvrdi) ne gubi poruke, ali potrošač može dobiti **duplikat**; **najviše jednom** (potvrdi pa obradi) nema duplikata, ali može izgubiti poruku.
+:::
+
+::: {.notes}
+- **Priča:** Ista semantika kao kod poziva u 03, samo sada između posrednika i potrošača.
+
+- Kafka u dizajnu opisuje oba redoslijeda (spremi pomak pa obradi, obradi pa spremi pomak) i kaže da zadano jamči barem jednom.
+
+Izvori: [Apache Kafka, Design: Message Delivery Semantics](https://kafka.apache.org/39/design/design/).
+:::
+
+## Idempotentni potrošač {.code-slide}
+
+:::: {.columns}
+::: {.column width="58%"}
+```python
+def obradi(dogadaj):
+    with baza.transakcija() as tx:
+        novi = tx.execute(
+            "INSERT INTO obradjeni (id) VALUES (%s) "
+            "ON CONFLICT DO NOTHING", [dogadaj.id]
+        ).rowcount
+        if novi:
+            tx.execute(
+                "INSERT INTO outbox (tim, poruka) "
+                "VALUES (%s, %s)",
+                [dogadaj.tim, "Tema potvrđena"])
+    posrednik.potvrdi(dogadaj)   # tek nakon commita
+```
+:::
+::: {.column width="42%"}
+- ID događaja i učinak u **istoj** lokalnoj transakciji.
+- Duplikat: ID već postoji, pa se ništa ne upisuje; samo potvrdi.
+- Rezultat: isporuka **barem jednom**, učinak **jednom**.
+- Treba stabilan ID koji šalje **proizvođač**.
+:::
+::::
+
+::: {.notes}
+- **Priča:** Ovo je odgovor B s glasanja, i nastavak outboxa iz 08.
+
+- Kafka: točno jednom unutar Kafke (transakcije između kanala); prema drugim sustavima traži suradnju tih sustava, npr. ovakvu tablicu.
+
+- Kod je ilustrativan (psycopg-stil); `rowcount` je 0 kad ID već postoji.
+
+Izvori: [Apache Kafka, Design](https://kafka.apache.org/39/design/design/).
+:::
+
+## Simulator: potvrde i rušenja
+
+```{=html}
+<div class="dv-widget"></div>
+<script src="assets/delivery.js"></script>
+```
+
+::: {.notes}
+- **Priča:** Mijenjamo redoslijed potvrde i učestalost rušenja i brojimo izgubljene i dvostruke događaje.
+
+- „Potvrdi pa obradi”, često: neki događaji izgube se (0×).
+
+- „Obradi pa potvrdi”, često: neki su upisani 2×.
+
+- Uključiti idempotentnog primatelja: svi 1×, iako posrednik isporučuje više puta. Klik na „Novi niz rušenja” za drugi slučaj.
+:::
+
+## Otrovna poruka
+
+- Poruka koju potrošač **nikad** ne može obraditi (krivi format, nepostojeći tim).
+- Barem jednom: vraća se zauvijek i troši potrošača.
+- **Red mrtvih poruka (DLQ):** nakon N primitaka bez uspjeha poruka ide u poseban red.
+- Netko ih pregleda, popravi uzrok i vrati u obradu.
+
+::: {.notes}
+- **Priča:** Ponavljanje bez granice je problem, kao i ponovni pokušaji iz 08.
+
+- SQS: maxReceiveCount je broj primitaka prije premještanja u DLQ; služi da se izdvoje poruke koje nisu uspješno obrađene.
+
+Izvori: [AWS, Amazon SQS dead-letter queues](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-dead-letter-queues.html).
+:::
+
+## Kojim redom stižu poruke? {.visual-definitions .dense-table}
+
+::: {.definition number="10.4"}
+**Odašiljanje** šalje poruku svim čvorovima grupe. Prema redoslijedu isporuke: **FIFO** (poruke istog pošiljatelja redom), **uzročno** (ako je slanje m1 → slanje m2, onda m1 prije m2), **totalno** (svi čvorovi isporučuju istim redom).
+:::
+
+| Redoslijed | Jamči | Cijena |
+|:---|:---|:---|
+| FIFO | redom po pošiljatelju | slaba: drugi pošiljatelji se miješaju |
+| uzročni | poštuje „dogodilo se prije” (05) | vektorski sat uz poruku |
+| totalni | isti red svuda | treba vođu ili konsenzus (07) |
+
+::: {.notes}
+- **Priča:** Mreža ne čuva redoslijed; redoslijed gradi algoritam odašiljanja.
+
+- Primljena poruka (receive) nije isto što i isporučena aplikaciji (deliver): algoritam smije poruku zadržati.
+
+- Totalno uređeno odašiljanje je repliciranje dnevnika iz 07.
+
+Izvori: [Kleppmann, Distributed Systems, §4.2](https://www.cl.cam.ac.uk/teaching/2122/ConcDisSys/dist-sys-notes.pdf).
+:::
+
+## Uzročna isporuka zadržava poruku
+
+![](assets/causal-holdback.hr.svg){fig-alt="Teme odašilje m1 tema 12 potvrđena. Kalendar isporuči m1 pa odašilje m2 obrana teme 12 u 10:00. Obavijesti prime m2 prije m1 jer m1 kasni; zadrže m2 i isporuče m1, pa m2." height=420px}
+
+::: {.notes}
+- **Priča:** Bez zadržavanja student bi dobio termin obrane za temu koja mu još „nije potvrđena”.
+
+- FIFO tu ne pomaže: m1 i m2 šalju različiti čvorovi.
+
+- Pitati: kako Obavijesti znaju da trebaju čekati m1? Vektorski sat (05) uz m2 kaže da je Kalendar već vidio jednu poruku od Tema.
+
+Izvori: [Kleppmann §4.2, slajdovi 76–77](https://www.cl.cam.ac.uk/teaching/2122/ConcDisSys/dist-sys-notes.pdf).
+:::
+
+## Zapisnik događaja {.visual-definitions}
+
+::: {.definition number="10.5"}
+**Zapisnik događaja (log)** je niz događaja u koji se samo dodaje na kraj. Događaji **ostaju** i nakon čitanja; svaki potrošač pamti svoj **pomak (offset)** i može čitati ponovno.
+:::
+
+![](assets/log-partitions.hr.svg){fig-alt="Kanal prijave s particijama P0, P1, P2 i pomacima. Ključ je tim; svi događaji tima T7 u P1. Grupa Obavijesti: P0 i P1 čita potrošač 1, P2 potrošač 2. Grupa Izvještaji čita iste događaje od svog pomaka." height=360px}
+
+::: {.notes}
+- **Priča:** Ovo je odgovor na treće pitanje iz zadatka: nova usluga čita od početka.
+
+- Kafka: događaji s istim ključem idu u istu particiju, a potrošač particiju čita točno redom upisa; događaji se ne brišu nakon čitanja, nego nakon podesivog vremena.
+
+- Pomak je jedan broj po particiji, pa je „potvrda” jeftina; potrošač ga može vratiti unatrag.
+
+Izvori: [Apache Kafka, Introduction](https://kafka.apache.org/39/getting-started/introduction/); [Kafka, Design](https://kafka.apache.org/39/design/design/).
+:::
+
+## Particije i grupa potrošača
+
+- Particija je jedinica **poretka**: redoslijed vrijedi **unutar** particije, ne između njih.
+- **Ključ** određuje particiju: svi događaji tima T7 na istom mjestu, istim redom.
+- U grupi svaku particiju čita **točno jedan** potrošač.
+- Više potrošača nego particija: višak **ne radi**.
+
+::: {.notes}
+- **Priča:** Paralelizam kupujemo particijama, a plaćamo globalnim poretkom.
+
+- Kafka: kanal je podijeljen na particije, a svaku čita točno jedan potrošač unutar grupe.
+
+- Izbor ključa i vruće particije detaljno u 11.
+
+Izvori: [Apache Kafka, Design](https://kafka.apache.org/39/design/design/).
+:::
+
+## Povratni pritisak
+
+- Proizvođač piše 14 događaja/s, potrošači obrade 10: **zaostatak** raste svake sekunde.
+- **Guranje (push):** posrednik šalje koliko stigne, potrošač se zaguši.
+- **Povlačenje (pull):** potrošač uzima kad može i samo **zaostaje**.
+- RabbitMQ **prefetch:** najviše N nepotvrđenih poruka po potrošaču.
+- Zaostatak pratimo kao metriku: raste li, treba više potrošača (i particija) ili sporiji proizvođač.
+
+::: {.notes}
+- **Priča:** Povratni pritisak je signal „uspori” od sporijeg prema bržem dijelu sustava.
+
+- Kafka dizajn: kod guranja se potrošač zagušuje kad troši sporije nego što se proizvodi; kod povlačenja samo zaostane i nadoknadi kad može.
+
+- RabbitMQ: prefetch je najveći broj nepotvrđenih isporuka na kanalu.
+
+Izvori: [Kafka, Design: Push vs. pull](https://kafka.apache.org/39/design/design/); [RabbitMQ, Consumer Acknowledgements](https://www.rabbitmq.com/docs/confirms).
+:::
+
+## Simulator: particije i grupa potrošača
+
+```{=html}
+<div class="st-widget"></div>
+<script src="assets/stream.js"></script>
+```
+
+::: {.notes}
+- **Priča:** Biramo broj particija i potrošača, ključ i brzinu proizvođača, i gledamo zaostatak i poredak.
+
+- 2 particije, 2 potrošača, 8/s, ključ tim: nema zaostatka, poredak čuvan.
+
+- Ključ nasumično pri 8/s: gotovo bez greške, jer nema zaostatka. Pri 14/s: stotine događaja izvan redoslijeda. Problem se vidi tek pod opterećenjem.
+
+- 14/s: zaostatak raste; 4 particije i 4 potrošača ga uklone. 2 particije i 4 potrošača: dva ne rade.
+
+- 4 particije i 3 potrošača: jedan ima dvije particije i one zaostaju.
+:::
+
+## Vježba: red, zapisnik i jamstvo {.exercise-slide .dense-table}
+
+| Situacija | Izbor |
+|:---|:---|
+| Generiranje PDF-a potvrde za svaku predaju | [**red** s radnicima; barem jednom, idempotentno po ID-u predaje]{.fragment fragment-index=1} |
+| Izvještaji žele sve prijave od početka semestra | [**zapisnik** s dugim čuvanjem; nova grupa čita od pomaka 0]{.fragment fragment-index=2} |
+| Promjene teme istog tima moraju se obraditi redom | [**ključ = tim**: ista particija, jedan potrošač]{.fragment fragment-index=3} |
+| Brojač pregleda stranice | [**najviše jednom** može biti dovoljno: izgubljen pregled nije šteta]{.fragment fragment-index=4} |
+
+::: {.notes}
+- **Priča:** Biramo obrazac i jamstvo prema tome što se smije izgubiti ili ponoviti.
+
+- Rad u paru 3 minute, zatim redak po redak.
+:::
+
+## Bez posrednika: tračanje
+
+- Čvor koji prvi put primi poruku proslijedi je **nekolicini nasumičnih** čvorova.
+- Poruka se širi kao glasina: s velikom vjerojatnošću stigne do **svih**.
+- Ne jamči isporuku, ali dobro podnosi gubitak poruka i ispad čvorova.
+- Primjena: članstvo i detekcija ispada u velikim grupama (08).
+
+::: {.notes}
+- **Priča:** Kad čvorova ima mnogo, a središnjeg posrednika ne želimo.
+
+- Kleppmann: s dobro odabranim parametrima vjerojatnost neisporuke je vrlo mala.
+
+
+Izvori: [Kleppmann §4.3, slajd 83](https://www.cl.cam.ac.uk/teaching/2122/ConcDisSys/dist-sys-notes.pdf).
+:::
+
+## Natrag na početak: dvije iste e-poruke
+
+| Odgovor | Što se događa |
+|:---|:---|
+| **A** „Točno jednom” na posredniku | Kafka to nudi **unutar Kafke**; za upis u vašu bazu opet treba suradnja primatelja |
+| **B** Pamtiti obrađene ID-eve | **da**: barem jednom + idempotentni potrošač = učinak jednom |
+| **C** Potvrditi prije obrade | nema duplikata, ali rušenje **gubi** obavijest |
+
+**Potrošač uvijek mora računati da isti događaj može vidjeti dvaput.**
+
+::: {.notes}
+- **Priča:** Zatvaramo uvodno pitanje; isto načelo kao u 03 i 08.
+
+- Vratiti se na argumente iz glasanja.
+:::
+
+## 🔥 Kako napraviti loš sustav poruka
+
+- Potvrditi poruku čim stigne, „da ne kasni”.
+- Potrošač bez provjere duplikata.
+- Ponavljati otrovnu poruku zauvijek, bez DLQ-a.
+- Pretpostaviti globalni poredak preko više particija.
+- Nasumičan ključ za događaje koji moraju ići redom.
+- Ne pratiti zaostatak potrošača.
+
+::: {.notes}
+- **Priča:** Suprotan primjer: kako današnje alate upotrijebiti krivo.
+:::
+
+## Sažetak
+
+- **Posrednik** razdvaja proizvođača i potrošača u vremenu.
+- **Red** dijeli posao, **objavi-pretplati** daje kopiju svakome.
+- Ponovna isporuka znači **barem jednom**: potrošač mora biti **idempotentan**.
+- Poredak: **FIFO**, **uzročni**, **totalni**; u zapisniku samo unutar **particije**.
+- **Zapisnik** čuva događaje; **povratni pritisak** mjerimo zaostatkom.
+
+::: {.notes}
+- **Priča:** Pet ideja za komunikaciju preko poruka.
+
+- Pitati jednog studenta zašto potrošač može vidjeti isti događaj dvaput.
+:::
+
+## Osmislite sljedeći korak: 50 000 studenata {.exercise-slide}
+
+Portal preuzima predaje za cijelo sveučilište: **50 000 studenata**, rok u isto vrijeme za sve.
+
+1. Po kojem ključu podijeliti predaje na particije ili baze?
+2. Što ako jedan kolegij ima 3000 studenata, a ostali po 30?
+3. Što se dogodi kad dodamo novi čvor: koliko podataka se seli?
+
+::: {.notes}
+- **Priča:** Particioniranje i skaliranje, predavanje 11.
+
+- Obranjivi odgovori: ključ po studentu ili predaji, ne po kolegiju (vruća particija); konzistentno raspršivanje da se seli malo podataka.
+:::
+
+## Za vaš projekt: poruke {.use-case-slide}
+
+U **prijavi projekta** pokažite:
+
+- koji događaji idu preko **posrednika**, a koji pozivom;
+- je li to **red** ili **objavi-pretplati**, i koji **ključ** čuva poredak;
+- kako je vaš potrošač **idempotentan**.
+
+::: {.notes}
+- **Priča:** Povezujemo poruke s prijavom projekta.
+
+- Najčešće dovoljno: jedan red ili kanal, isporuka barem jednom, tablica obrađenih ID-eva.
+:::

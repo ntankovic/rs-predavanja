@@ -1,0 +1,177 @@
+[
+  {
+    "slide": 1,
+    "title": "Replikacija i konzistentnost",
+    "start": 0,
+    "end": 0.5,
+    "minutes": 0.5
+  },
+  {
+    "slide": 2,
+    "title": "Evidencija prisutnosti (zajednički slajd)",
+    "start": 0.5,
+    "end": 1.0,
+    "minutes": 0.5
+  },
+  {
+    "slide": 3,
+    "title": "Zadatak: rok u 23:59",
+    "start": 1.0,
+    "end": 4.0,
+    "minutes": 3
+  },
+  {
+    "slide": 4,
+    "title": "Gdje je moja v2?",
+    "start": 4.0,
+    "end": 6.0,
+    "minutes": 2
+  },
+  {
+    "slide": 5,
+    "title": "Što trebamo znati da bismo odlučili?",
+    "start": 6.0,
+    "end": 7.0,
+    "minutes": 1
+  },
+  {
+    "slide": 6,
+    "title": "Zašto replicirati?",
+    "start": 7.0,
+    "end": 9.0,
+    "minutes": 2
+  },
+  {
+    "slide": 7,
+    "title": "Koliko replika?",
+    "start": 9.0,
+    "end": 11.0,
+    "minutes": 2
+  },
+  {
+    "slide": 8,
+    "title": "Replikacija s vođom",
+    "start": 11.0,
+    "end": 14.0,
+    "minutes": 3
+  },
+  {
+    "slide": 9,
+    "title": "Kada vođa potvrđuje upis?",
+    "start": 14.0,
+    "end": 17.0,
+    "minutes": 3
+  },
+  {
+    "slide": 10,
+    "title": "Zaostajanje replikacije",
+    "start": 17.0,
+    "end": 20.0,
+    "minutes": 3
+  },
+  {
+    "slide": 11,
+    "title": "Simulator: vođa, sljedbenici i zaostajanje",
+    "start": 20.0,
+    "end": 24.0,
+    "minutes": 4
+  },
+  {
+    "slide": 12,
+    "title": "Jamstva čitanja",
+    "start": 24.0,
+    "end": 27.0,
+    "minutes": 3
+  },
+  {
+    "slide": 13,
+    "title": "Monotona čitanja",
+    "start": 27.0,
+    "end": 28.5,
+    "minutes": 1.5
+  },
+  {
+    "slide": 14,
+    "title": "Čitaj vlastite upise u PostgreSQL-u",
+    "start": 28.5,
+    "end": 31.0,
+    "minutes": 2.5
+  },
+  {
+    "slide": 15,
+    "title": "Vježba: koje je jamstvo prekršeno?",
+    "start": 31.0,
+    "end": 34.0,
+    "minutes": 3
+  },
+  {
+    "slide": 16,
+    "title": "Linearizabilnost",
+    "start": 34.0,
+    "end": 38.0,
+    "minutes": 4
+  },
+  {
+    "slide": 17,
+    "title": "Kvorumi: replikacija bez vođe",
+    "start": 38.0,
+    "end": 41.0,
+    "minutes": 3
+  },
+  {
+    "slide": 18,
+    "title": "Simulator: kvorumi",
+    "start": 41.0,
+    "end": 45.0,
+    "minutes": 4
+  },
+  {
+    "slide": 19,
+    "title": "Konačna konzistentnost i particija",
+    "start": 45.0,
+    "end": 48.0,
+    "minutes": 3
+  },
+  {
+    "slide": 20,
+    "title": "Vježba: koje jamstvo za koji podatak?",
+    "start": 48.0,
+    "end": 52.0,
+    "minutes": 4
+  },
+  {
+    "slide": 21,
+    "title": "Natrag na početak: gdje je moja v2?",
+    "start": 52.0,
+    "end": 54.0,
+    "minutes": 2
+  },
+  {
+    "slide": 22,
+    "title": "🔥 Kako napraviti lošu replikaciju",
+    "start": 54.0,
+    "end": 55.0,
+    "minutes": 1
+  },
+  {
+    "slide": 23,
+    "title": "Sažetak",
+    "start": 55.0,
+    "end": 56.5,
+    "minutes": 1.5
+  },
+  {
+    "slide": 24,
+    "title": "Osmislite sljedeći korak: vođa se sruši",
+    "start": 56.5,
+    "end": 59.0,
+    "minutes": 2.5
+  },
+  {
+    "slide": 25,
+    "title": "Za vaš projekt: kopije podataka",
+    "start": 59.0,
+    "end": 60.0,
+    "minutes": 1
+  }
+]

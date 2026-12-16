@@ -1,0 +1,479 @@
+---
+title: "Vrijeme i poredak događaja"
+version: "1.1"
+subtitle: "Raspodijeljeni sustavi · Predavanje 05"
+author: "izv. prof. dr. sc. Nikola Tanković"
+institute: "Fakultet informatike Sveučilišta Jurja Dobrile u Puli"
+title-slide-attributes:
+  data-notes: |
+    - Pozdrav. Danas: smijemo li vjerovati vremenu koje piše na zapisu.
+    - Najprije kratko zadatak s kraja prošlog predavanja.
+format:
+  revealjs:
+    css:
+      - assets/lecture.css
+      - assets/lecture.hr.css
+    transition: none
+    center: false
+    width: 1120
+    height: 700
+---
+
+## Zadatak: dva registra {.exercise-slide .dense-table}
+
+Registar usluga iz 04 ima **dvije kopije**. Instanca se upiše u prvu, a portal čita iz druge.
+
+| Pitanje | Odgovor |
+|:---|:---|
+| Što portal vidi prije usklađivanja? | [**Stari popis:** nova instanca još ne postoji (zastarjelo čitanje, 06).]{.fragment fragment-index=1} |
+| Kopije se zbog particije ne mogu uskladiti? | [Ili odgovaramo možda zastarjelim podacima, ili ne odgovaramo (etcd i Cassandra iz 01).]{.fragment fragment-index=2} |
+| Smije li registar odgovarati dok ne zna je li popis aktualan? | [Ovisi o jamstvu koje obećava; etcd bez većine ne odgovara (07).]{.fragment fragment-index=3} |
+
+[**Novo pitanje:** kad se kopije opet usklade i imaju **različite** vrijednosti, koja je **novija**?]{.fragment fragment-index=4}
+
+::: {.notes}
+- **Priča:** Zatvaramo zadatak iz 04 i iz njega izvlačimo današnje pitanje: koja je vrijednost novija.
+
+- Pitati dvoje-troje studenata prije otkrivanja redaka; ne ulaziti duboko, replikacija je tema 06.
+
+- Zadnji redak vodi u temu: prirodni odgovor je „pogledaj vrijeme upisa”. Danas provjeravamo smijemo li mu vjerovati.
+:::
+
+## Koja je verzija konačna? {.example-slide}
+
+Studentica preda **v1** projekta; zapis sprema **replika A**. Dobije potvrdu, popravi grešku i preda **v2**; zapis sprema **replika B**.
+
+**Kako sustav treba odlučiti koja je verzija konačna?**
+
+::: {.answer-chips}
+[**A** Novija vremenska oznaka]{.answer-chip .answer-a}
+[**B** Redoslijed dolaska u bazu]{.answer-chip .answer-b}
+[**C** Brojač koji putuje s porukama]{.answer-chip .answer-c}
+:::
+
+::: {.vote-explain}
+- **A:** svaka replika upisu doda vrijeme sa svog sata; pobjeđuje kasnije vrijeme.
+- **B:** baza čuva onu verziju čiji je upis stigao posljednji.
+- **C:** svaka poruka nosi broj koji kaže „znam za sve do ovoga”; pobjeđuje veći broj.
+:::
+
+::: {.notes}
+- **Priča:** Otvaramo pitanje na koje odgovaramo na kraju: zadnja verzija projekta.
+
+- A je ono što radi Cassandra iz 01: pri sukobu pobjeđuje novija vremenska oznaka.
+
+- C je za sada samo ideja; logičke satove uvodimo kasnije.
+
+- Glasanje 30 s; pitati po jednog studenta za svaki odgovor. Ne otkrivati odgovor.
+:::
+
+## Što trebamo znati da bismo odlučili?
+
+- Koliko se **satovi** dvaju računala razilaze i zašto?
+- Kako se satovi **usklađuju** i koliko točno?
+- Kojim satom mjeriti **trajanje** (rok, istek čekanja, najam)?
+- Što znači da se jedan događaj **dogodio prije** drugoga?
+- Kako **brojačima** pratiti uzročnost bez satova?
+
+::: {.notes}
+- **Priča:** Jedno pitanje razbijamo u pet koja čine plan predavanja: prvo fizički satovi, zatim poredak i logički satovi.
+:::
+
+## Gdje sustavi koriste vrijeme?
+
+:::: {.columns}
+::: {.column width="50%"}
+**Trajanje**
+
+- istek čekanja i rok (01, 03)
+- TTL predmemorije i najam (04)
+- mjerenje performansi
+:::
+::: {.column width="50%"}
+**Trenutak i poredak**
+
+- dnevnici (logovi) i revizija
+- valjanost certifikata i tokena
+- koji je upis **noviji** (LWW)
+:::
+::::
+
+**Fizički sat** broji sekunde. **Logički sat** broji događaje.
+
+::: {.notes}
+- **Priča:** Vrijeme je već bilo u svakom predavanju; danas ga gledamo izravno.
+
+- Lijevo trajanje na jednom računalu, desno usporedba vremena različitih računala; to je teži problem.
+
+- LWW (last write wins): pobjeđuje zadnji upis; tako Cassandra rješava sukobe.
+:::
+
+## Satovi se razilaze {.visual-definitions}
+
+**Kvarcni sat** broji titraje kristala; titraji ovise o izradi i temperaturi.
+
+::: {.definition number="5.1"}
+**Pomak sata (clock drift)** je brzina kojom sat ide brže ili sporije od stvarnog vremena. **Odstupanje satova (clock skew)** je razlika dvaju satova u jednom trenutku.
+:::
+
+| Pomak | Odstupanje nakon jednog dana |
+|:---|:---|
+| 1 ppm (milijunti dio) | 86 ms |
+| 50 ppm (uobičajeni kvarc) | 4,3 s |
+| dva poslužitelja, +50 i −50 ppm | do **8,6 s** između njih |
+
+::: {.notes}
+- **Priča:** Ako svaki poslužitelj vjeruje svom satu, za jedan dan razlika je nekoliko sekundi.
+
+- 1 ppm = 1 µs u sekundi = 86 ms na dan = 32 s na godinu; većina računalnih satova unutar oko 50 ppm (Kleppmann).
+
+- Pitati: koliko je 8,6 s prema roku predaje u 23:59? Dovoljno da predaja bude „na vrijeme” na jednoj replici, a „kasna” na drugoj.
+
+Izvori: [Kleppmann, Distributed Systems, §3.1](https://www.cl.cam.ac.uk/teaching/2122/ConcDisSys/dist-sys-notes.pdf).
+:::
+
+## Atomski satovi, UTC i prijestupne sekunde
+
+- **Atomski sat:** sekunda = 9 192 631 770 titraja cezija-133; GPS sateliti nose atomske satove.
+- **UTC** = atomsko vrijeme uz ispravke zbog nejednolike vrtnje Zemlje: **prijestupne sekunde**.
+- Dan tada ima 86 401 s: sat pokaže `23:59:60`.
+- 30. 6. 2012: greška u Linuxu pri prijestupnoj sekundi zaustavila je mnoge internetske usluge.
+- **Razmazivanje (smear):** Google sekundu raspoređuje linearno na 24 sata, od podneva do podneva.
+
+::: {.notes}
+- **Priča:** Ni „točno” vrijeme nije jednostavno; zato ga programi ne bi trebali uspoređivati naivno.
+
+- Unix vrijeme broji sekunde od 1. 1. 1970. i ne broji prijestupne sekunde.
+
+- Razmazivanje mijenja brzinu sata za oko 11,6 ppm tijekom dana: nema 23:59:60, ali satovi s razmazivanjem i bez njega razlikuju se do pola sekunde.
+
+Izvori: [Kleppmann §3.1](https://www.cl.cam.ac.uk/teaching/2122/ConcDisSys/dist-sys-notes.pdf); [Google, Leap Smear](https://developers.google.com/time/smear).
+:::
+
+## NTP: koliko je sat poslužitelja ispred?
+
+![](assets/ntp-exchange.hr.svg){fig-alt="Klijent šalje zahtjev u t1 = 1000 po svom satu; poslužitelj ga prima u t2 = 1050 i odgovara u t3 = 1052 po svom satu; klijent prima odgovor u t4 = 1022. Kašnjenje δ = 20 ms, procjena odstupanja θ = 40 ms." height=380px}
+
+**Pretpostavka:** poruka putuje jednako dugo u oba smjera.
+
+::: {.notes}
+- **Priča:** Satove usklađujemo porukama, a poruke kasne; NTP to kašnjenje procjenjuje i oduzima.
+
+- δ: ukupno vrijeme na mreži, bez obrade na poslužitelju. θ: koliko je poslužitelj ispred klijenta.
+
+- Proći brojeve: 22 ms ukupno, 2 ms obrada, 20 ms mreža, 10 ms u svakom smjeru; poslužitelj je pročitao 1050 kad je klijent bio na 1010, dakle 40 ms ispred.
+
+- Hijerarhija: stratum 1 je primarni poslužitelj uz GPS ili atomski sat, stratum 2 se usklađuje s njim i tako dalje.
+
+Izvori: [RFC 5905, §8](https://www.rfc-editor.org/rfc/rfc5905.html).
+:::
+
+## Simulator: NTP i nesimetrična mreža
+
+```{=html}
+<div class="ns-widget"></div>
+<script src="assets/ntp-sync.js"></script>
+```
+
+::: {.notes}
+- **Priča:** Mijenjamo kašnjenje svakog smjera i gledamo koliko NTP pogriješi.
+
+- Simetrično 20/20: greška 0.
+
+- Zahtjev 5, odgovor 80: greška −37,5 ms. NTP to ne može vidjeti; greška je najviše pola kašnjenja δ.
+
+- 300 ms: skok sata; 20 min: NTP odustaje i čeka čovjeka. Zato se odstupanje satova mora nadzirati.
+:::
+
+## Postupno ili skokom
+
+| Procijenjeno odstupanje | Što NTP klijent radi |
+|:---|:---|
+| manje od 125 ms | **postupno (slew):** sat malo ubrza ili uspori, do 500 ppm |
+| 125 ms do 1000 s | **skok (step):** sat se odjednom postavi na novo vrijeme |
+| 1000 s i više | **panika:** ne dira sat; problem rješava čovjek |
+
+**Posljedica:** sat računala može **skočiti unatrag**.
+
+::: {.notes}
+- **Priča:** Kad NTP ispravi sat skokom, svaki program koji gleda sat vidi skok.
+
+- Pragovi su zadane vrijednosti ntpd-a, kako ih navodi Kleppmann; drugi klijenti (chrony, systemd-timesyncd) imaju svoje postavke.
+
+- Prijelaz: ako sat može skočiti unatrag, kako onda mjerimo rok čekanja?
+
+Izvori: [Kleppmann §3.2](https://www.cl.cam.ac.uk/teaching/2122/ConcDisSys/dist-sys-notes.pdf).
+:::
+
+## Trajanje mjerimo monotonim satom {.code-slide}
+
+:::: {.columns}
+::: {.column width="52%"}
+```python
+import time
+
+# loše: sat stvarnog vremena može skočiti
+start = time.time()
+posalji_predaju()
+trajanje = time.time() - start  # može biti < 0
+
+# dobro: monotoni sat ide samo naprijed
+start = time.monotonic()
+posalji_predaju()
+trajanje = time.monotonic() - start
+```
+:::
+::: {.column width="48%"}
+- **Sat stvarnog vremena** (`time.time()`): sekunde od 1. 1. 1970.; usporediv među računalima ako su usklađena; može skočiti.
+- **Monotoni sat** (`time.monotonic()`): ne ide unatrag; početna točka nije definirana, pa ima smisla samo **razlika na istom računalu**.
+:::
+::::
+
+::: {.notes}
+- **Priča:** Za istek čekanja (01), rok (03) i najam (04) treba trajanje, a ne trenutak.
+
+- Python: `time.time()` može vratiti manju vrijednost od prethodnog poziva ako je sat vraćen unatrag; `time.monotonic()` ne može ići unatrag.
+
+- Poveznica s 04: DynamoDB Lock Client čeka trajanje najma vlastitom štopericom i ne sprema apsolutno vrijeme.
+
+Izvori: [Python, time](https://docs.python.org/3/library/time.html).
+:::
+
+## Vremenske oznake nisu uzročni poredak
+
+![](assets/lww-skew.hr.svg){fig-alt="Studentica šalje v1 replici A, koja ga upisuje s oznakom 10:00:05 i šalje potvrdu. Nakon potvrde studentica šalje v2 replici B, čiji sat kasni 4 sekunde, pa upis v2 dobiva oznaku 10:00:03. Pravilo zadnjeg upisa zadržava v1." height=470px}
+
+::: {.notes}
+- **Priča:** Odgovor A iz glasanja ne radi: zadnja verzija gubi zbog sata koji kasni 4 s.
+
+- Cassandra upravo ovako rješava sukobe i u dokumentaciji traži NTP; ali NTP ostavlja odstupanje od nekoliko milisekundi do mnogo više.
+
+- Ključno: v2 je poslana **nakon** potvrde za v1; ona zna za v1. To „zna za” želimo uhvatiti bez satova.
+
+Izvori: [Cassandra, Dynamo](https://cassandra.apache.org/doc/stable/cassandra/architecture/dynamo.html); [Kleppmann §3.3](https://www.cl.cam.ac.uk/teaching/2122/ConcDisSys/dist-sys-notes.pdf).
+:::
+
+## Dogodilo se prije {.visual-definitions}
+
+::: {.definition number="5.2"}
+Događaj **a dogodio se prije** događaja b (**a → b**) ako su na istom čvoru i a je prvi, ili je a slanje poruke, a b njezino primanje, ili postoji c takav da a → c i c → b.
+:::
+
+![](assets/happens-before.hr.svg){fig-alt="Isti scenarij s imenima događaja: s1, a1, a2, s2, s3 i b2 čine lanac preko poruka v1, potvrda i v2; b1 je lokalni događaj replike B konkurentan sa svima osim b2." height=400px}
+
+::: {.notes}
+- **Priča:** Redoslijed određuju poruke, a ne satovi: poruka se ne može primiti prije nego što je poslana.
+
+- a → b znači da je a **mogao** uzrokovati b.
+
+- Donji okvir dijagrama već najavljuje konkurentne događaje (sljedeći slajd).
+
+Izvori: [Lamport 1978](https://lamport.azurewebsites.net/pubs/time-clocks.pdf); [Kleppmann §3.3](https://www.cl.cam.ac.uk/teaching/2122/ConcDisSys/dist-sys-notes.pdf).
+:::
+
+## Konkurentni događaji i vježba {.exercise-slide .dense-table .visual-definitions}
+
+::: {.definition number="5.3"}
+Događaji a i b su **konkurentni** (a $\parallel$ b) ako ne vrijedi ni a → b ni b → a.
+:::
+
+Na dijagramu s prethodnog slajda:
+
+| Par | Odnos |
+|:---|:---|
+| s1 i b2 | [s1 → b2 (preko a1, a2, s2, s3)]{.fragment fragment-index=1} |
+| a2 i s3 | [a2 → s3 (poruka potvrda, pa isti čvor)]{.fragment fragment-index=2} |
+| b1 i a1 | [b1 $\parallel$ a1: nijedan lanac poruka]{.fragment fragment-index=3} |
+| b1 i b2 | [b1 → b2 (isti čvor)]{.fragment fragment-index=4} |
+
+[Je li b1 mogao utjecati na v2? **Ne.** Je li v1 mogao utjecati na v2? **Da.**]{.fragment fragment-index=5}
+
+::: {.notes}
+- **Priča:** Vježbamo čitanje dijagrama prije nego što damo brojeve događajima.
+
+- Konkurentni ne znači „u isto vrijeme”, nego da nijedan lanac poruka ne vodi od jednog do drugog: jedan nije mogao utjecati na drugi.
+
+- Rad u paru 2 minute, zatim otkrivati redak po redak.
+
+- Česta greška: b1 je lijevo od a1 pa „mora biti prije”. Položaj na crti je stvarno vrijeme koje nijedan čvor ne zna.
+:::
+
+## Lamportov sat {.visual-definitions}
+
+::: {.definition number="5.4"}
+**Lamportov sat** je brojač na svakom čvoru: +1 pri svakom događaju; poruka nosi brojač; primatelj postavi t := max(t, t iz poruke) + 1.
+:::
+
+![](assets/lamport-clock.hr.svg){fig-alt="Isti scenarij s Lamportovim oznakama: s1 = 1, b1 = 1, a1 = 2, a2 = 3, s2 = 4, s3 = 5, b2 = 6. Upis v1 ima 2, upis v2 ima 6." height=375px}
+
+::: {.notes}
+- **Priča:** Umjesto sekundi brojimo događaje, a poruke prenose brojeve.
+
+- Svojstvo: ako a → b, onda L(a) < L(b) (Lamportov uvjet sata).
+
+- Isti broj na dva čvora (s1 i b1 imaju 1): dodamo ime čvora, (L, čvor), i dobijemo potpuni poredak koji poštuje uzročnost.
+
+Izvori: [Lamport 1978](https://lamport.azurewebsites.net/pubs/time-clocks.pdf); [Kleppmann §4.1](https://www.cl.cam.ac.uk/teaching/2122/ConcDisSys/dist-sys-notes.pdf).
+:::
+
+## Što Lamportov sat ne zna
+
+- a → b **povlači** L(a) < L(b).
+- L(a) < L(b) **ne povlači** a → b: b1 = 1, a1 = 2, a b1 $\parallel$ a1.
+- Dva događaja mogu imati **isti** broj (s1 i b1).
+
+**Lamport daje poredak koji poštuje uzročnost, ali ne prepoznaje konkurentne događaje.**
+
+::: {.notes}
+- **Priča:** Za glasanje Lamport je dovoljan: v2 pobjeđuje. Ali ako su dvije verzije konkurentne, Lamport jednu proglasi novijom.
+
+- Pitati: kada bi to bio problem? Dva uređaja iste studentice bez međusobnog znanja: jedna verzija tiho nestaje.
+:::
+
+## Vektorski sat {.visual-definitions}
+
+::: {.definition number="5.5"}
+**Vektorski sat** je niz brojača, jedan po čvoru. Čvor uvećava svoje mjesto; poruka nosi cijeli vektor; primatelj uzme najveću vrijednost po mjestima, pa uveća svoje mjesto.
+:::
+
+![](assets/vector-clock.hr.svg){fig-alt="Isti scenarij s vektorima ⟨S, A, B⟩: s1 ⟨1,0,0⟩, a1 ⟨1,1,0⟩, a2 ⟨1,2,0⟩, s2 ⟨2,2,0⟩, s3 ⟨3,2,0⟩, b1 ⟨0,0,1⟩, b2 ⟨3,2,2⟩." height=410px}
+
+::: {.notes}
+- **Priča:** Vektor pamti koliko je događaja svakog čvora poznato ovom događaju.
+
+- b2 = ⟨3,2,2⟩: zna za tri događaja studentice, dva replike A i dva svoja.
+
+- U praksi vektor je mapa ID čvora → broj.
+
+Izvori: [Kleppmann §4.1](https://www.cl.cam.ac.uk/teaching/2122/ConcDisSys/dist-sys-notes.pdf).
+:::
+
+## Usporedba vektora
+
+![](assets/version-vectors.hr.svg){fig-alt="Tri verzije: X ⟨2,1,0⟩, Y ⟨2,2,0⟩, Z ⟨3,1,0⟩. X < Y i X < Z; Y i Z su konkurentne." height=270px}
+
+- **V ≤ W** ako je svaki broj u V manji ili jednak broju u W; **V < W** ako je još i različit.
+- Inače su **konkurentni**: **a → b ako i samo ako V(a) < V(b)**.
+
+::: {.notes}
+- **Priča:** Vektori, za razliku od Lamporta, točno odgovaraju relaciji „dogodilo se prije”.
+
+- b1 ⟨0,0,1⟩ i a1 ⟨1,1,0⟩: nijedan nije manji, dakle konkurentni; Lamport je rekao 1 < 2.
+
+- Cijena: vektor raste s brojem čvora (ili klijenata).
+:::
+
+## Simulator: tri vrste vremenskih oznaka
+
+```{=html}
+<div class="co-widget"></div>
+<script src="assets/clock-order.js"></script>
+```
+
+::: {.notes}
+- **Priča:** Isti scenarij, tri vrste oznaka; mijenjamo sat replike B i gledamo koja verzija pobjeđuje.
+
+- Sat stvarnog vremena, B −4 s: v1 pobjeđuje, crveni događaji krše uzročnost. B −2 s: v2 pobjeđuje, ali s3 i b2 i dalje su obrnuti. B 0: sve ispravno, ali to ne možemo jamčiti.
+
+- Lamport: v2 uvijek pobjeđuje; kliknuti b1 i a1: oznake kažu „b1 pa a1”, a događaji su konkurentni.
+
+- Vektor: isti par prepoznaje kao konkurentan.
+:::
+
+## Vježba: dva uređaja, dvije verzije {.exercise-slide}
+
+Čvorovi su ⟨laptop, mobitel, predaja⟩. Usluga predaje ima zapis **P = ⟨1,0,1⟩**. Stižu dvije nove verzije:
+
+- s laptopa **Q = ⟨2,0,1⟩**, s mobitela **R = ⟨1,1,1⟩**.
+
+1. Usporedite P i Q, P i R, Q i R.
+2. Koju verziju zadržati?
+3. Što bi učinilo pravilo zadnjeg upisa? A Lamportov sat?
+
+::: {.notes}
+- **Priča:** Vraćamo dva uređaja iz 04 i dajemo im vektore.
+
+- Rad u paru 3 minute, zatim dva para izlažu.
+
+- Očekivano: P < Q, P < R, Q $\parallel$ R. Nijednu ne smijemo tiho odbaciti: zadržati obje i pitati studenticu ili ih spojiti (06).
+
+- LWW i Lamport jednu proglase novijom i drugu izgube bez upozorenja.
+:::
+
+## Natrag na početak: koja je verzija konačna?
+
+| Odgovor | Kada radi |
+|:---|:---|
+| **A** Novija vremenska oznaka | samo ako je odstupanje satova manje od razmaka među upisima; ovdje nije |
+| **B** Redoslijed dolaska u bazu | samo s jednim mjestom upisa; s dvije replike nema jednog redoslijeda |
+| **C** Brojač s porukama | Lamport: v2 pobjeđuje; vektor još prepoznaje konkurentne verzije |
+
+**Uzročnost:** v2 je nastala nakon što je studentica vidjela potvrdu za v1.
+
+::: {.notes}
+- **Priča:** Zatvaramo uvodno pitanje: C, a vektorski sat kad verzije mogu biti konkurentne.
+
+- Vratiti se na argumente iz glasanja.
+
+- B je zapravo jedan vođa koji određuje redoslijed; to je tema 07.
+:::
+
+## 🔥 Kako napraviti loš poredak
+
+- Trajanje mjeriti s `time.time()`.
+- Uspoređivati vremenske oznake **različitih računala** kao da su točne.
+- LWW bez nadzora odstupanja satova.
+- Vjerovati satu **klijenta** (mobitel može pokazivati bilo što).
+- Lamportov broj tumačiti kao „ovo se stvarno dogodilo kasnije”.
+- Konkurentne verzije **tiho** odbaciti.
+
+::: {.notes}
+- **Priča:** Suprotan primjer: kako svaki od današnjih alata upotrijebiti krivo.
+
+- Pitati koje su od ovih pogrešaka studenti već vidjeli.
+:::
+
+## Sažetak
+
+- **Satovi se razilaze** (pomak); NTP smanjuje odstupanje, ali ostaje do pola kašnjenja δ.
+- Sat se može ispraviti **skokom**; trajanje mjerimo **monotonim satom**.
+- **Vremenske oznake** različitih računala mogu biti u suprotnom poretku od uzročnosti.
+- **a → b:** isti čvor, poruka ili prijelazno; inače konkurentni.
+- **Lamport:** a → b povlači L(a) < L(b), ali ne prepoznaje konkurentnost.
+- **Vektorski sat:** a → b ako i samo ako V(a) < V(b).
+
+::: {.notes}
+- **Priča:** Skupljamo šest ideja za svaki put kad sustav pita „što je prije?”.
+
+- Pitati jednog studenta da u jednoj rečenici objasni zašto v2 može izgubiti.
+:::
+
+## Osmislite sljedeći korak: rok u 23:59 {.exercise-slide}
+
+Rok predaje je **23:59:59**. Predaje primaju tri replike, a satovi im odstupaju do **200 ms**.
+
+1. Tko odlučuje je li predaja **na vrijeme**: replika, klijent ili netko treći?
+2. Predaja stigne u 23:59:59,900 po satu jedne replike. Prihvatiti je?
+3. Kako studentu objasniti odluku ako se žali?
+
+::: {.notes}
+- **Priča:** Rok je trenutak, a satovi se ne slažu; tko onda ima pravo?
+
+- Nekoliko obranjivih odgovora: jedan čvor (vođa) koji odlučuje (07); interval nesigurnosti i čekanje dok ne prođe (kao Google Spanner); tolerancija od nekoliko sekundi u pravilima predmeta.
+
+- Dodatni uvjet: replika koja odlučuje se sruši u 23:59:58. Tko preuzima? Vodi u 06 i 07.
+:::
+
+## Za vaš projekt: vrijeme i poredak {.use-case-slide}
+
+U **prijavi projekta** pokažite:
+
+- gdje koristite **trajanje** i kojim ga satom mjerite;
+- gdje uspoređujete vremena **različitih računala** i koliko odstupanje podnosite;
+- kako odlučujete koja je od dvije verzije podatka **novija**.
+
+::: {.notes}
+- **Priča:** Povezujemo današnje pojmove s prijavom projekta.
+
+- Najčešće dovoljno: monotoni sat za trajanje i jedan izvor poretka (baza ili vođa); vektore samo ako dopuštate upise na više mjesta.
+:::

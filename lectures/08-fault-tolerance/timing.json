@@ -1,0 +1,170 @@
+[
+  {
+    "slide": 1,
+    "title": "Otpornost na kvarove i oporavak",
+    "start": 0,
+    "end": 0.5,
+    "minutes": 0.5
+  },
+  {
+    "slide": 2,
+    "title": "Evidencija prisutnosti (zajednički slajd)",
+    "start": 0.5,
+    "end": 1.0,
+    "minutes": 0.5
+  },
+  {
+    "slide": 3,
+    "title": "Zadatak: ispad usred zahtjeva",
+    "start": 1.0,
+    "end": 4.0,
+    "minutes": 3
+  },
+  {
+    "slide": 4,
+    "title": "Spremljeno, a potvrde nema",
+    "start": 4.0,
+    "end": 6.5,
+    "minutes": 2.5
+  },
+  {
+    "slide": 5,
+    "title": "Što trebamo znati da bismo odlučili?",
+    "start": 6.5,
+    "end": 7.5,
+    "minutes": 1
+  },
+  {
+    "slide": 6,
+    "title": "Kvar i ispad",
+    "start": 7.5,
+    "end": 11.0,
+    "minutes": 3.5
+  },
+  {
+    "slide": 7,
+    "title": "Dostupnost i devetke",
+    "start": 11.0,
+    "end": 14.0,
+    "minutes": 3
+  },
+  {
+    "slide": 8,
+    "title": "Brz oporavak vrijedi koliko i rijedak kvar",
+    "start": 14.0,
+    "end": 16.5,
+    "minutes": 2.5
+  },
+  {
+    "slide": 9,
+    "title": "Detektor ispada",
+    "start": 16.5,
+    "end": 19.5,
+    "minutes": 3
+  },
+  {
+    "slide": 10,
+    "title": "Što preživi rušenje?",
+    "start": 19.5,
+    "end": 22.5,
+    "minutes": 3
+  },
+  {
+    "slide": 11,
+    "title": "Zapis unaprijed (WAL)",
+    "start": 22.5,
+    "end": 25.0,
+    "minutes": 2.5
+  },
+  {
+    "slide": 12,
+    "title": "Rušenje usred obrade zahtjeva",
+    "start": 25.0,
+    "end": 28.0,
+    "minutes": 3
+  },
+  {
+    "slide": 13,
+    "title": "Transakcijski outbox",
+    "start": 28.0,
+    "end": 31.5,
+    "minutes": 3.5
+  },
+  {
+    "slide": 14,
+    "title": "Radnik iz reda se sruši",
+    "start": 31.5,
+    "end": 34.5,
+    "minutes": 3
+  },
+  {
+    "slide": 15,
+    "title": "Simulator: rušenje usred obrade",
+    "start": 34.5,
+    "end": 39.0,
+    "minutes": 4.5
+  },
+  {
+    "slide": 16,
+    "title": "Vježba: plan oporavka",
+    "start": 39.0,
+    "end": 43.0,
+    "minutes": 4
+  },
+  {
+    "slide": 17,
+    "title": "Ponovno pokretanje: provjere u Kubernetesu",
+    "start": 43.0,
+    "end": 45.5,
+    "minutes": 2.5
+  },
+  {
+    "slide": 18,
+    "title": "Prekidač: kvar ne smije putovati",
+    "start": 45.5,
+    "end": 48.5,
+    "minutes": 3
+  },
+  {
+    "slide": 19,
+    "title": "Simulator: prekidač",
+    "start": 48.5,
+    "end": 52.0,
+    "minutes": 3.5
+  },
+  {
+    "slide": 20,
+    "title": "Natrag na početak: točno jedna potvrda?",
+    "start": 52.0,
+    "end": 54.0,
+    "minutes": 2
+  },
+  {
+    "slide": 21,
+    "title": "🔥 Kako napraviti loš oporavak",
+    "start": 54.0,
+    "end": 55.0,
+    "minutes": 1
+  },
+  {
+    "slide": 22,
+    "title": "Sažetak",
+    "start": 55.0,
+    "end": 56.5,
+    "minutes": 1.5
+  },
+  {
+    "slide": 23,
+    "title": "Osmislite sljedeći korak: dvije usluge, jedna prijava",
+    "start": 56.5,
+    "end": 59.0,
+    "minutes": 2.5
+  },
+  {
+    "slide": 24,
+    "title": "Za vaš projekt: plan oporavka",
+    "start": 59.0,
+    "end": 60.0,
+    "minutes": 1
+  }
+]

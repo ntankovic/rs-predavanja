@@ -1,0 +1,431 @@
+---
+title: "Konsenzus i izbor vođe"
+version: "1.1"
+subtitle: "Raspodijeljeni sustavi · Predavanje 07"
+author: "izv. prof. dr. sc. Nikola Tanković"
+institute: "Fakultet informatike Sveučilišta Jurja Dobrile u Puli"
+title-slide-attributes:
+  data-notes: |
+    - Pozdrav. Danas: kako više čvorova bez čovjeka izabere novog vođu, a da nikad ne odluče različito.
+    - Najprije zadatak s kraja prošlog predavanja.
+format:
+  revealjs:
+    css:
+      - assets/lecture.css
+      - assets/lecture.hr.css
+    transition: none
+    center: false
+    width: 1120
+    height: 700
+---
+
+## Zadatak: vođa se sruši {.exercise-slide .dense-table}
+
+Vođa baze predaja sruši se u **23:59:30**. Replikacija je asinkrona.
+
+| Pitanje | Odgovor |
+|:---|:---|
+| Tko postaje vođa i tko to odlučuje? | [Čovjek je prespor; čvorovi moraju **sami** izabrati vođu.]{.fragment fragment-index=1} |
+| Što s potvrđenim upisima koje sljedbenici nemaju? | [Novi vođa mora imati **sve potvrđene** upise; inače ih gubimo.]{.fragment fragment-index=2} |
+| Stari vođa se vrati i misli da je vođa? | [Dva vođe donose različite odluke (**split brain**); stari mora prepoznati da je zamijenjen.]{.fragment fragment-index=3} |
+
+[**Danas:** algoritam konsenzusa daje sva tri odgovora.]{.fragment fragment-index=4}
+
+::: {.notes}
+- **Priča:** Zatvaramo izazov iz 06; tri pitanja su tri dijela današnjeg algoritma.
+
+- Pitati dvoje-troje studenata prije otkrivanja svakog retka.
+
+- „Split brain” ostavljamo na engleskom u zagradi; studenti ga sreću u dokumentaciji.
+:::
+
+## Kako spriječiti dva vođe? {.example-slide}
+
+Baza predaja radi na tri čvora **A, B, C**. U 23:59:30 vođa **A** ostane odsječen od **B** i **C**, ali i dalje radi. B i C izaberu novog vođu. Portal spojen na A šalje predaju.
+
+**Kako spriječiti da obje strane prihvaćaju predaje?**
+
+::: {.answer-chips}
+[**A** Kraći istek vremena]{.answer-chip .answer-a}
+[**B** Svaka odluka traži većinu]{.answer-chip .answer-b}
+[**C** Vođa je uvijek čvor A]{.answer-chip .answer-c}
+:::
+
+::: {.vote-explain}
+- **A:** sljedbenici brže primijete da vođa ne odgovara.
+- **B:** vođa smije potvrditi upis tek kad ga prihvati većina čvorova.
+- **C:** fiksno pravilo; nema izbora, nema dva vođe.
+:::
+
+::: {.notes}
+- **Priča:** Otvaramo pitanje na koje odgovaramo na kraju: kako algoritam zna da je samo jedan vođa?
+
+- Glasanje 30 s; po jedan student brani svaki odgovor. Ne otkrivati odgovor.
+:::
+
+## Što trebamo znati da bismo odlučili?
+
+- Što je **konsenzus** i zašto je dovoljan za replicirani dnevnik?
+- Na koje **pretpostavke** o mreži i satovima smijemo računati?
+- Kako čvorovi **izaberu** vođu i zašto treba **većina**?
+- Kada je upis **potvrđen** i zašto ga novi vođa ne može izgubiti?
+- Kako to koristimo u praksi, a da konsenzus ne pišemo sami?
+
+::: {.notes}
+- **Priča:** Pet pitanja čine plan predavanja.
+:::
+
+## Ručna zamjena vođe
+
+- Vođa ispadne, a dežurni administrator **ručno** proglasi sljedbenika vođom i preusmjeri ostale.
+- Dobro za **planirano** održavanje, npr. nadogradnju vođe.
+- Za **neplanirani** ispad: čovjek reagira za nekoliko minuta, a za to vrijeme nema upisa.
+- U 23:59:30 to znači da nitko ne može predati.
+
+**Možemo li vođu zamijeniti automatski, bez dva vođe i bez gubitka upisa?**
+
+::: {.notes}
+- **Priča:** Ručna zamjena (failover) postoji u mnogim bazama; problem je brzina.
+
+- Odgovor je da: to rade algoritmi konsenzusa.
+
+Izvori: [Kleppmann, Distributed Systems, §6.1](https://www.cl.cam.ac.uk/teaching/2122/ConcDisSys/dist-sys-notes.pdf).
+:::
+
+## Problem konsenzusa {.visual-definitions}
+
+::: {.definition number="7.1"}
+U problemu **konsenzusa** jedan ili više čvorova **predlaže** vrijednost, a algoritam **odlučuje**: svi čvorovi odluče **istu** vrijednost, i to jednu od predloženih.
+:::
+
+- **Primjer:** tko je vođa u sljedećem mandatu? Koja je sljedeća naredba u dnevniku?
+- Najpoznatiji algoritmi: **Paxos** (Lamport), **Raft** (Ongaro i Ousterhout), Zab (ZooKeeper).
+- Danas **Raft**: napisan da bude razumljiv.
+
+::: {.notes}
+- **Priča:** Jednostavno za izreći, teško kad čvorovi ispadaju i poruke kasne.
+
+- Paxos izvorno odlučuje jednu vrijednost; Multi-Paxos i Raft odlučuju niz vrijednosti.
+
+Izvori: [Kleppmann §6.1](https://www.cl.cam.ac.uk/teaching/2122/ConcDisSys/dist-sys-notes.pdf); [Ongaro i Ousterhout 2014](https://raft.github.io/raft.pdf).
+:::
+
+## Replicirani dnevnik {.visual-definitions}
+
+::: {.definition number="7.2"}
+**Replicirani dnevnik:** svaki čvor primjenjuje isti niz determinističnih naredbi istim redom, pa svi dolaze u isto stanje. Konsenzus odlučuje koja naredba dolazi na sljedeće mjesto.
+:::
+
+![](assets/replicated-log.hr.svg){fig-alt="Portal šalje naredbe. Čvorovi A, B i C imaju isti dnevnik: rok=23:59, predaja Ana, predaja Ivo. Svaki ga primjenjuje i dobiva isto stanje: rok 23:59, dvije predaje." height=340px}
+
+::: {.notes}
+- **Priča:** Vođa iz 06 radi točno ovo; konsenzus dodaje automatsku zamjenu vođe.
+
+- Formalno: konsenzus i totalno uređeno odašiljanje (total order broadcast) su ekvivalentni (Chandra i Toueg 1996, prema Kleppmannu); broadcast detaljno u 10.
+
+- Naredbe moraju biti deterministične: nema „sada()” ni slučajnih brojeva u naredbi.
+
+Izvori: [Kleppmann §6.1](https://www.cl.cam.ac.uk/teaching/2122/ConcDisSys/dist-sys-notes.pdf).
+:::
+
+## Pretpostavke: sigurnost ne ovisi o satovima {.dense-table}
+
+| Pretpostavka (Raft, Paxos) | Značenje |
+|:---|:---|
+| Djelomično sinkron sustav (01) | poruke ponekad kasne proizvoljno dugo |
+| Ispad i oporavak | čvor stane, a nakon ponovnog pokretanja čita stanje s diska |
+| Poruke se gube, dupliraju, kasne | ponovno slanje rješava gubitak |
+| Bez zlonamjernih čvorova | bizantski konsenzus je drugi, skuplji problem |
+
+- **FLP:** bez satova nijedan determinističan algoritam ne može **zajamčiti** da će konsenzus završiti.
+- Zato: **sigurnost** (nikad dvije različite odluke) vrijedi uvijek; **napredovanje** traži istek vremena.
+
+::: {.notes}
+- **Priča:** Vraćamo pojmove sigurnosti i napredovanja iz 01.
+
+- FLP: Fischer, Lynch, Paterson (1985). Algoritmi koriste satove samo za istek vremena, nikad za ispravnost odluke.
+
+- Raft: broadcastTime ≪ electionTimeout ≪ MTBF.
+
+Izvori: [Kleppmann §6.1](https://www.cl.cam.ac.uk/teaching/2122/ConcDisSys/dist-sys-notes.pdf); [Raft §5.6](https://raft.github.io/raft.pdf).
+:::
+
+## Uloge u Raftu
+
+![](assets/raft-states.hr.svg){fig-alt="Tri stanja čvora: sljedbenik, kandidat i vođa. Sljedbenik postaje kandidat kad istekne vrijeme bez poruka vođe. Kandidat postaje vođa s glasovima većine. Kandidat bez pobjednika ponavlja izbore u novom mandatu. Kandidat i vođa vraćaju se u sljedbenike kad vide viši mandat. Čvor počinje kao sljedbenik." height=400px}
+
+::: {.notes}
+- **Priča:** Svaki čvor je uvijek u jednom od tri stanja; prijelaze pokreću istek vremena i brojevi mandata.
+
+- Vođa šalje otkucaje (heartbeat) da sljedbenici ne pokrenu izbore.
+
+Izvori: [Raft §5.1, slika 4](https://raft.github.io/raft.pdf); [Kleppmann §6.2](https://www.cl.cam.ac.uk/teaching/2122/ConcDisSys/dist-sys-notes.pdf).
+:::
+
+## Mandat i izbor vođe {.visual-definitions}
+
+::: {.definition number="7.3"}
+**Mandat (term)** je broj koji raste sa svakim izborom. Čvor u jednom mandatu glasa **najviše jednom**, a kandidat pobjeđuje s glasovima **većine svih čvorova**. Zato u jednom mandatu postoji **najviše jedan vođa**.
+:::
+
+![](assets/election.hr.svg){fig-alt="Vođa A u mandatu 1 ispada. Čvoru B prvi istekne vrijeme (npr. 210 ms), postaje kandidat u mandatu 2 i traži glasove. Poruka čvoru A ne stiže; C glasa za B. B ima 2 od 3 glasa i postaje vođa." height=330px}
+
+::: {.notes}
+- **Priča:** Mandat je logički sat iz 05, ali za vođe: veći mandat znači noviji vođa.
+
+- Istek je slučajan (u radu npr. 150–300 ms) da dva čvora rijetko istodobno postanu kandidati.
+
+- Čvor koji primi poruku s nižim mandatom odbija je; čvor koji vidi viši mandat prelazi u sljedbenika.
+
+Izvori: [Raft §5.2, slika 3 (Election Safety)](https://raft.github.io/raft.pdf).
+:::
+
+## Zašto većina? {.dense-table}
+
+![](assets/majority-overlap.hr.svg){fig-alt="Pet čvorova. A, B i C izabrali su B u mandatu 5. D traži glasove od C, D i E u istom mandatu. Dvije većine dijele čvor C koji je već glasao, pa drugi vođa ne može dobiti tri glasa." height=300px}
+
+| Čvorova | Većina | Podnosi ispad |
+|:---|:---|:---|
+| 3 | 2 | 1 |
+| 4 | 3 | 1 |
+| 5 | 3 | 2 |
+
+::: {.notes}
+- **Priča:** Isti argument kao w + r > n iz 06: dvije većine uvijek se sijeku.
+
+- Paran broj ne pomaže: 4 čvora podnose ispad jednog, kao 3. Zato etcd preporučuje neparan broj članova.
+
+Izvori: [Kleppmann §6.1](https://www.cl.cam.ac.uk/teaching/2122/ConcDisSys/dist-sys-notes.pdf); [etcd FAQ](https://etcd.io/docs/v3.5/faq/).
+:::
+
+## Particija: dva čvora misle da su vođa
+
+![](assets/partition-terms.hr.svg){fig-alt="Particija odvaja čvor A, koji misli da je vođa u mandatu 1, od B i C. B je novi vođa u mandatu 2, a C njegov sljedbenik. Portal 1 šalje upis „produži rok” na A; A treba potvrdu većine, nitko ne odgovara, upis nije potvrđen. B i C čine većinu i potvrđuju upise." height=380px}
+
+**Jedinstven vođa po mandatu, ali ne nužno u stvarnom vremenu.** Zato vođa i svaku **odluku** potvrđuje kod većine.
+
+::: {.notes}
+- **Priča:** Ovo je situacija s glasanja; A ne zna da je zamijenjen.
+
+- Svaka potvrda većine sadrži barem jedan čvor koji zna za mandat 2; čim A vidi mandat 2, odstupa.
+
+- Istek vremena ne može razlikovati ispao čvor od spore mreže (01), pa dva vođe nastaju i bez ispada.
+
+Izvori: [Kleppmann §6.1, slajdovi 109–110](https://www.cl.cam.ac.uk/teaching/2122/ConcDisSys/dist-sys-notes.pdf).
+:::
+
+## Simulator: Raft
+
+```{=html}
+<div class="rf-widget"></div>
+<script src="assets/raft.js"></script>
+```
+
+::: {.notes}
+- **Priča:** Gledamo izbor vođe i replikaciju dnevnika usporeno.
+
+- Pustiti da se izabere vođa; upisati dvije predaje i pokazati zelenu crtu (potvrđeno).
+
+- Kliknuti vođu (ispada): istek, novi mandat, novi vođa; upisati; vratiti starog: postaje sljedbenik i dobiva dnevnik.
+
+- 5 čvorova, „Particija: vođa u manjini”, upisati: unos ostaje bez zelene crte; druga strana bira vođu u višem mandatu. Ukloniti particiju i upisati novu predaju: stari vođa postaje sljedbenik i briše nepotvrđeni unos.
+:::
+
+## Replikacija dnevnika i potvrda {.visual-definitions}
+
+::: {.definition number="7.4"}
+Unos je **potvrđen (committed)** kad ga je vođa svog mandata zapisao na **većinu** čvorova. Potvrđeni unos više se ne mijenja i nalazi se u dnevniku **svakog budućeg vođe**.
+:::
+
+![](assets/log-commit.hr.svg){fig-alt="Vođa A ima četiri unosa, B tri, C dva. Unosi 1 do 3 su na A i B, dakle na većini, i potvrđeni su. Unos 4 je samo na vođi i još nije potvrđen." height=320px}
+
+::: {.notes}
+- **Priča:** Tek nakon potvrde čvorovi primjenjuju unos i portal javlja „spremljeno”.
+
+- Vođa šalje unose s indeksom i mandatom prethodnog unosa; sljedbenik koji nema taj prethodni odbija, a vođa šalje unatrag dok se ne poklope.
+
+- Vođa unose iz prošlih mandata ne potvrđuje brojanjem kopija, nego tek kad potvrdi unos svog mandata (Raft §5.4.2).
+
+Izvori: [Raft §5.3, §5.4.2](https://raft.github.io/raft.pdf); [Kleppmann §6.2](https://www.cl.cam.ac.uk/teaching/2122/ConcDisSys/dist-sys-notes.pdf).
+:::
+
+## Tko smije postati vođa?
+
+![](assets/vote-restriction.hr.svg){fig-alt="A i B imaju unose 1 do 3, C samo 1 i 2. A ispadne. C traži glasove, B uspoređuje zadnje unose: isti mandat, B ima duži dnevnik, pa odbija. B traži glasove, C glasa za B i B postaje vođa sa svim potvrđenim unosima." height=420px}
+
+::: {.notes}
+- **Priča:** Ograničenje glasanja jamči da novi vođa ima sve potvrđene unose.
+
+- Usporedba: prvo mandat zadnjeg unosa (viši je ažurniji), zatim duljina dnevnika.
+
+- Argument: potvrđeni unos je na većini, a pobjednik treba glas većine; te se dvije većine sijeku, a čvor u presjeku ne glasa za kandidata kojem unos nedostaje.
+
+Izvori: [Raft §5.4.1](https://raft.github.io/raft.pdf).
+:::
+
+## Vježba: tko može postati vođa? {.exercise-slide .dense-table}
+
+Pet čvorova, vođa **A** ispadne. Brojevi su mandati unosa.
+
+| Čvor | Dnevnik | Može li pobijediti? |
+|:---|:---|:---|
+| A (ispao) | 1 1 2 2 | — |
+| B | 1 1 2 | [**da:** D i E glasaju, C odbija (C ima duži dnevnik); B, D, E = 3]{.fragment fragment-index=1} |
+| C | 1 1 2 2 | [**da:** najažurniji; B, D i E glasaju]{.fragment fragment-index=2} |
+| D | 1 1 | [**ne:** B, C i E odbijaju; samo vlastiti glas]{.fragment fragment-index=3} |
+| E | 1 1 2 | [**da:** kao B]{.fragment fragment-index=4} |
+
+[Je li unos 3 potvrđen? A unos 4? Što ako pobijedi B?]{.fragment fragment-index=5}
+
+::: {.notes}
+- **Priča:** Primjenjujemo pravilo glasanja i pojam potvrde na konkretnim dnevnicima.
+
+- Rad u paru 3 minute, zatim redak po redak.
+
+- Unos 3 je na A, B, C, E (4 od 5): potvrđen i ima ga svaki mogući pobjednik. Unos 4 je na A i C (2 od 5): nije potvrđen; ako pobijedi B ili E, C ga briše. Portal za njega nije dobio „spremljeno”.
+:::
+
+## Čitanje: i vođa može biti zastario
+
+- Vođa iz manjine (A u particiji) i dalje **odgovara na čitanja** iz svoje kopije.
+- Tako vraća stanje bez upisa novog vođe: **nije linearizabilno** (06).
+- Raft: prije odgovora vođa **provjeri kod većine** da nije zamijenjen.
+- Novi vođa na početku mandata potvrdi **prazan unos** da sazna dokle seže potvrđeno.
+
+::: {.notes}
+- **Priča:** Ista ideja kao za upise: bez potvrde većine vođa ne zna je li još vođa.
+
+- etcd: operacije su po zadanom linearizabilne; zahtjev se može prebaciti na `serializable`, koji smije vratiti zastarjele podatke.
+
+Izvori: [Raft §8](https://raft.github.io/raft.pdf); [etcd, API guarantees](https://etcd.io/docs/v3.5/learning/api_guarantees/).
+:::
+
+## Konsenzus u praksi {.dense-table}
+
+| Sustav | Gdje ga srećete |
+|:---|:---|
+| **etcd** (Raft) | Kubernetes u njemu drži sve podatke API poslužitelja |
+| **ZooKeeper** (Zab) | koordinacija i konfiguracija drugih sustava |
+| **Consul** (Raft) | otkrivanje usluga (04), konfiguracija |
+
+- Klaster od **3** podnosi ispad jednog, od **5** ispad dvaju; preporuka je neparan broj.
+- Konsenzus **ne pišemo sami**: koristimo gotovu uslugu za vođu, zaključavanje i konfiguraciju.
+
+::: {.notes}
+- **Priča:** Algoritam je složen; u projektima ga koristimo kao uslugu.
+
+- Primjer iz prakse: starije verzije Kafke koristile su ZooKeeper; reći usmeno, nije provjereno u izvorima predavanja.
+
+Izvori: [etcd FAQ](https://etcd.io/docs/v3.5/faq/); [Kubernetes, komponente](https://kubernetes.io/docs/concepts/overview/components/); [Consul, Consensus](https://developer.hashicorp.com/consul/docs/architecture/consensus).
+:::
+
+## Token ograde: zaštita od starog vođe {.code-slide}
+
+:::: {.columns}
+::: {.column width="52%"}
+```python
+# usluga zaključavanja vraća rastući broj
+token = lock.acquire("rok-obrada")   # npr. 34
+
+# spremište pamti najveći viđeni token
+def spremi(predaja, token):
+    if token < spremiste.najveci_token:
+        raise Odbijeno("stari vlasnik")
+    spremiste.najveci_token = token
+    spremiste.zapisi(predaja)
+```
+:::
+::: {.column width="48%"}
+- Najam iz 04 može **isteći** dok vlasnik stoji (npr. duga pauza GC-a), a vlasnik to ne zna.
+- Novi vlasnik dobiva **veći token**.
+- Spremište **odbija** upise sa starijim tokenom.
+- Mandat u Raftu igra istu ulogu.
+:::
+::::
+
+::: {.notes}
+- **Priča:** Ni najam ni istek vremena ne jamče jednog vlasnika u stvarnom vremenu; spremište mora provjeriti broj.
+
+- U etcd-u ulogu tokena može imati revizija ključa zaključavanja; to ovdje nismo provjerili.
+
+- Kod je skica: provjera i upis u spremištu moraju biti atomarni.
+
+Izvori: [Kleppmann, How to do distributed locking (2016)](https://martin.kleppmann.com/2016/02/08/how-to-do-distributed-locking.html).
+:::
+
+## Natrag na početak: kako spriječiti dva vođe?
+
+| Odgovor | Zašto |
+|:---|:---|
+| **A** Kraći istek vremena | brže izbori, ali istek ne razlikuje ispad od spore mreže; dva vođe i dalje moguća |
+| **B** Svaka odluka traži većinu | **ovo radi:** jedan vođa po mandatu, a vođa u manjini ne može potvrditi ništa |
+| **C** Vođa je uvijek A | nema dva vođe, ali kad A ispadne, nema upisa |
+
+**Dva vođe mogu postojati; dvije odluke ne mogu.**
+
+::: {.notes}
+- **Priča:** Zatvaramo uvodno pitanje: većina, mandati i ograničenje glasanja.
+
+- Vratiti se na argumente iz glasanja.
+:::
+
+## 🔥 Kako napraviti loš konsenzus
+
+- Paran broj čvorova „za svaki slučaj”.
+- Dva podatkovna centra s po jednakim brojem čvorova.
+- Vođa koji odlučuje **bez potvrde većine** jer „sigurno je još vođa”.
+- Mandat ili glas samo u memoriji: nakon ponovnog pokretanja čvor glasa dvaput.
+- Vlastiti algoritam konsenzusa u projektu.
+- Naredbe s `sada()` ili slučajnim brojem u repliciranom dnevniku.
+
+::: {.notes}
+- **Priča:** Suprotan primjer: kako svaki od današnjih dijelova pokvariti.
+
+- Dva centra s po 2 čvora: ispad veze između njih znači da nijedna strana nema većinu.
+
+- Raft čuva mandat, glas i dnevnik na disku prije odgovora.
+:::
+
+## Sažetak
+
+- **Konsenzus:** svi čvorovi odlučuju istu vrijednost; za niz vrijednosti daje **replicirani dnevnik**.
+- **Sigurnost** ne ovisi o satovima; **napredovanje** traži istek vremena.
+- **Mandat + jedan glas + većina:** najviše jedan vođa po mandatu.
+- **Potvrđeno** = na većini; novi vođa mora imati sve potvrđene unose.
+- U praksi: **etcd, ZooKeeper, Consul** i **token ograde**.
+
+::: {.notes}
+- **Priča:** Pet ideja koje trebamo kad više čvorova mora jednako odlučiti.
+
+- Pitati jednog studenta zašto treba većina, a ne bilo koja dva čvora od pet.
+:::
+
+## Osmislite sljedeći korak: ispad usred zahtjeva {.exercise-slide}
+
+Portal šalje predaju vođi **A**. A je potvrdi kod većine i **sruši se** prije nego što portalu odgovori. Portal ponovi zahtjev novom vođi **B**.
+
+1. Je li predaja spremljena jednom, dvaput ili nijednom?
+2. Što portal treba poslati uz zahtjev da ponavljanje bude sigurno?
+3. Što B treba zapamtiti o već obrađenim zahtjevima?
+
+::: {.notes}
+- **Priča:** Konsenzus čuva dnevnik, ali klijent i dalje ne zna je li zahtjev uspio; oporavak je predavanje 08.
+
+- Raft (§8): klijent šalje jedinstveni serijski broj, a stroj stanja pamti zadnji obrađeni broj za svakog klijenta i ne izvršava ga ponovno.
+
+- Veza s idempotentnošću i ponovnim pokušajima iz 03.
+:::
+
+## Za vaš projekt: jedan vođa {.use-case-slide}
+
+U **prijavi projekta** pokažite:
+
+- treba li neka komponenta **jednog** vođu, zaključavanje ili zajedničku konfiguraciju;
+- koju **gotovu** uslugu koristite (baza s upravljanom zamjenom vođe, etcd, ZooKeeper);
+- što se događa s poslom kada vođa **ispadne**.
+
+::: {.notes}
+- **Priča:** Povezujemo konsenzus s prijavom projekta.
+
+- Najčešće je dovoljno: jedna baza s vođom i upravljana zamjena vođe, bez vlastitog konsenzusa.
+:::

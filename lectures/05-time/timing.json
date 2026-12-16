@@ -1,0 +1,184 @@
+[
+  {
+    "slide": 1,
+    "title": "Vrijeme i poredak događaja",
+    "start": 0,
+    "end": 0.5,
+    "minutes": 0.5
+  },
+  {
+    "slide": 2,
+    "title": "Evidencija prisutnosti (zajednički slajd)",
+    "start": 0.5,
+    "end": 1.0,
+    "minutes": 0.5
+  },
+  {
+    "slide": 3,
+    "title": "Zadatak: dva registra",
+    "start": 1.0,
+    "end": 4.0,
+    "minutes": 3
+  },
+  {
+    "slide": 4,
+    "title": "Koja je verzija konačna?",
+    "start": 4.0,
+    "end": 6.5,
+    "minutes": 2.5
+  },
+  {
+    "slide": 5,
+    "title": "Što trebamo znati da bismo odlučili?",
+    "start": 6.5,
+    "end": 7.5,
+    "minutes": 1
+  },
+  {
+    "slide": 6,
+    "title": "Gdje sustavi koriste vrijeme?",
+    "start": 7.5,
+    "end": 9.0,
+    "minutes": 1.5
+  },
+  {
+    "slide": 7,
+    "title": "Satovi se razilaze",
+    "start": 9.0,
+    "end": 11.5,
+    "minutes": 2.5
+  },
+  {
+    "slide": 8,
+    "title": "Atomski satovi, UTC i prijestupne sekunde",
+    "start": 11.5,
+    "end": 14.0,
+    "minutes": 2.5
+  },
+  {
+    "slide": 9,
+    "title": "NTP: koliko je sat poslužitelja ispred?",
+    "start": 14.0,
+    "end": 17.5,
+    "minutes": 3.5
+  },
+  {
+    "slide": 10,
+    "title": "Simulator: NTP i nesimetrična mreža",
+    "start": 17.5,
+    "end": 20.5,
+    "minutes": 3
+  },
+  {
+    "slide": 11,
+    "title": "Postupno ili skokom",
+    "start": 20.5,
+    "end": 22.0,
+    "minutes": 1.5
+  },
+  {
+    "slide": 12,
+    "title": "Trajanje mjerimo monotonim satom",
+    "start": 22.0,
+    "end": 24.5,
+    "minutes": 2.5
+  },
+  {
+    "slide": 13,
+    "title": "Vremenske oznake nisu uzročni poredak",
+    "start": 24.5,
+    "end": 27.0,
+    "minutes": 2.5
+  },
+  {
+    "slide": 14,
+    "title": "Dogodilo se prije",
+    "start": 27.0,
+    "end": 31.0,
+    "minutes": 4
+  },
+  {
+    "slide": 15,
+    "title": "Konkurentni događaji i vježba",
+    "start": 31.0,
+    "end": 34.0,
+    "minutes": 3
+  },
+  {
+    "slide": 16,
+    "title": "Lamportov sat",
+    "start": 34.0,
+    "end": 38.0,
+    "minutes": 4
+  },
+  {
+    "slide": 17,
+    "title": "Što Lamportov sat ne zna",
+    "start": 38.0,
+    "end": 39.5,
+    "minutes": 1.5
+  },
+  {
+    "slide": 18,
+    "title": "Vektorski sat",
+    "start": 39.5,
+    "end": 43.0,
+    "minutes": 3.5
+  },
+  {
+    "slide": 19,
+    "title": "Usporedba vektora",
+    "start": 43.0,
+    "end": 44.5,
+    "minutes": 1.5
+  },
+  {
+    "slide": 20,
+    "title": "Simulator: tri vrste vremenskih oznaka",
+    "start": 44.5,
+    "end": 48.5,
+    "minutes": 4
+  },
+  {
+    "slide": 21,
+    "title": "Vježba: dva uređaja, dvije verzije",
+    "start": 48.5,
+    "end": 52.0,
+    "minutes": 3.5
+  },
+  {
+    "slide": 22,
+    "title": "Natrag na početak: koja je verzija konačna?",
+    "start": 52.0,
+    "end": 54.0,
+    "minutes": 2
+  },
+  {
+    "slide": 23,
+    "title": "🔥 Kako napraviti loš poredak",
+    "start": 54.0,
+    "end": 55.0,
+    "minutes": 1
+  },
+  {
+    "slide": 24,
+    "title": "Sažetak",
+    "start": 55.0,
+    "end": 56.5,
+    "minutes": 1.5
+  },
+  {
+    "slide": 25,
+    "title": "Osmislite sljedeći korak: rok u 23:59",
+    "start": 56.5,
+    "end": 59.0,
+    "minutes": 2.5
+  },
+  {
+    "slide": 26,
+    "title": "Za vaš projekt: vrijeme i poredak",
+    "start": 59.0,
+    "end": 60.0,
+    "minutes": 1
+  }
+]

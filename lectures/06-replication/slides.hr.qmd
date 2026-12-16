@@ -1,0 +1,446 @@
+---
+title: "Replikacija i konzistentnost"
+version: "1.1"
+subtitle: "Raspodijeljeni sustavi · Predavanje 06"
+author: "izv. prof. dr. sc. Nikola Tanković"
+institute: "Fakultet informatike Sveučilišta Jurja Dobrile u Puli"
+title-slide-attributes:
+  data-notes: |
+    - Pozdrav. Danas: više kopija istih podataka i što tada znači „pročitati najnovije”.
+    - Najprije kratko zadatak s kraja prošlog predavanja.
+format:
+  revealjs:
+    css:
+      - assets/lecture.css
+      - assets/lecture.hr.css
+    transition: none
+    center: false
+    width: 1120
+    height: 700
+---
+
+## Zadatak: rok u 23:59 {.exercise-slide .dense-table}
+
+Predaje primaju **tri replike**, satovi im odstupaju do **200 ms**. Rok je 23:59:59.
+
+| Pitanje | Odgovor |
+|:---|:---|
+| Tko odlučuje je li predaja na vrijeme? | [**Jedan čvor** svojim satom: sve odluke dolaze s istog sata i u istom redoslijedu.]{.fragment fragment-index=1} |
+| Predaja u 23:59:59,900 po satu replike? | [Ovisi o pravilu, ali ga mora primijeniti **isti** čvor za sve; ili tolerancija zapisana u pravilima predmeta.]{.fragment fragment-index=2} |
+| Što ako se taj čvor sruši u 23:59:58? | [Odluke moraju već biti **kopirane** na druge čvorove, a netko mora preuzeti (07).]{.fragment fragment-index=3} |
+
+[**Danas:** jedan čvor odlučuje, a ostali čuvaju **kopije**. Što tada vidi onaj tko čita?]{.fragment fragment-index=4}
+
+::: {.notes}
+- **Priča:** Zatvaramo zadatak iz 05; odgovor „jedan čvor odlučuje” upravo je današnja replikacija s vođom.
+
+- Pitati dvoje-troje studenata prije otkrivanja; prihvatiti i odgovore s tolerancijom ili intervalom nesigurnosti.
+
+- Prijelaz: kopije trebaju zbog ispada, ali kopije mogu zaostajati.
+:::
+
+## Gdje je moja v2? {.example-slide}
+
+Baza predaja ima **vođu** i **dva sljedbenika**. Studentica spremi **v2** i dobije poruku **„Spremljeno”**. Osvježi stranicu i vidi **v1**.
+
+**Što portal treba promijeniti?**
+
+::: {.answer-chips}
+[**A** Uvijek čitati s vođe]{.answer-chip .answer-a}
+[**B** Čekati da svi potvrde upis]{.answer-chip .answer-b}
+[**C** Pamtiti verziju svog upisa]{.answer-chip .answer-c}
+:::
+
+::: {.vote-explain}
+- **A:** sva čitanja idu bazi koja prima upise.
+- **B:** „Spremljeno” se javlja tek kad su upis primile sve kopije.
+- **C:** portal zapamti dokle je stigao njegov upis i čita samo s kopije koja je stigla barem dotle.
+:::
+
+::: {.notes}
+- **Priča:** Otvaramo pitanje na koje odgovaramo na kraju: zastarjelo čitanje nakon vlastitog upisa.
+
+- Situacija je stvarna: PostgreSQL po zadanom replicira asinkrono, a čitanja se često šalju sljedbenicima.
+
+- Glasanje 30 s; pitati po jednog studenta za svaki odgovor. Ne otkrivati odgovor.
+:::
+
+## Što trebamo znati da bismo odlučili?
+
+- Zašto uopće držimo **više kopija**?
+- Kako vođa šalje promjene i kada **potvrđuje** upis?
+- Zašto sljedbenik **zaostaje** i što tada vidi čitatelj?
+- Koja **jamstva** čitanja možemo obećati i kako ih ostvariti?
+- Što znači „uvijek najnovije” (**linearizabilnost**), a što „**s vremenom** isto”?
+
+::: {.notes}
+- **Priča:** Jedno pitanje razbijamo u pet koja čine plan predavanja.
+:::
+
+## Zašto replicirati? {.visual-definitions}
+
+::: {.definition number="6.1"}
+**Replikacija** je čuvanje kopije istih podataka na više čvorova. Čvor koji drži kopiju zove se **replika**.
+:::
+
+- **Dostupnost:** ako jedna replika ispadne, ostale i dalje odgovaraju.
+- **Kapacitet čitanja:** čitanja se raspodijele na više replika.
+- **Blizina:** replika blizu korisnika smanjuje latenciju (01).
+
+**Ako se podaci ne mijenjaju, replikacija je laka. Problem su promjene.**
+
+::: {.notes}
+- **Priča:** Replike iz 02 bile su replike usluge bez stanja; danas repliciramo podatke.
+
+- Primjeri: baze (PostgreSQL, Cassandra), datotečni sustavi, predmemorije, registar iz 04.
+
+Izvori: [Kleppmann, Distributed Systems, §5](https://www.cl.cam.ac.uk/teaching/2122/ConcDisSys/dist-sys-notes.pdf).
+:::
+
+## Koliko replika? {.dense-table}
+
+Svaka replika je nedostupna s vjerojatnošću **p = 0,01**, ispadi su neovisni.
+
+| Replika n | Barem jedna ispala | Ispala većina | Ispale sve |
+|:---|:---|:---|:---|
+| 1 | 0,01 | 0,01 | 0,01 |
+| 3 | 0,03 | 3 · 10⁻⁴ | 10⁻⁶ |
+| 5 | 0,049 | 1 · 10⁻⁵ | 10⁻¹⁰ |
+| 100 | 0,63 | 6 · 10⁻⁷⁴ | 10⁻²⁰⁰ |
+
+**Više replika pomaže samo ako sustav radi dok neke ne rade.**
+
+::: {.notes}
+- **Priča:** Replike donose pouzdanost tek kad sustav podnosi ispad dijela njih.
+
+- Sa 100 replika gotovo je sigurno da neka ne radi; ako sustav treba sve, gori je od jedne.
+
+- Neovisni ispadi su pojednostavljenje: isti rack, ista verzija softvera ili isto napajanje ruše više replika odjednom.
+
+Izvori: [Kleppmann §5.2](https://www.cl.cam.ac.uk/teaching/2122/ConcDisSys/dist-sys-notes.pdf).
+:::
+
+## Replikacija s vođom {.visual-definitions}
+
+::: {.definition number="6.2"}
+U **replikaciji s vođom** sve upise prima jedna replika, **vođa**, i promjene istim redom šalje **sljedbenicima**. Čitati se može s bilo koje replike.
+:::
+
+![](assets/leader-followers.hr.svg){fig-alt="Portal šalje upise vođi. Vođa šalje dnevnik promjena (WAL) sljedbenicima 1 i 2 istim redom. Portal čita s vođe ili sa sljedbenika. Ispad vođe vodi na predavanje 07." height=370px}
+
+::: {.notes}
+- **Priča:** Jedan čvor određuje redoslijed upisa: točno ono što je trebalo za rok u 23:59.
+
+- PostgreSQL: primarni poslužitelj šalje dnevnik WAL rezervnima (standby); na rezervnima su dopušteni samo upiti za čitanje (hot standby).
+
+- Odgovor B iz 05 („redoslijed dolaska”) radi ako postoji jedan vođa.
+
+Izvori: [PostgreSQL, Log-Shipping Standby Servers](https://www.postgresql.org/docs/current/warm-standby.html); [Hot Standby](https://www.postgresql.org/docs/current/hot-standby.html).
+:::
+
+## Kada vođa potvrđuje upis?
+
+![](assets/sync-async.hr.svg){fig-alt="Gore asinkrono: vođa potvrđuje upis odmah, a promjena stiže sljedbeniku kasnije; ako vođa sada ispadne, v2 može nestati. Dolje sinkrono: vođa šalje promjenu sljedbeniku, čeka potvrdu i tek tada javlja ok; ako sljedbenik ne odgovara, upisi čekaju." height=470px}
+
+::: {.notes}
+- **Priča:** Kompromis između brzine i trajnosti potvrđenog upisa.
+
+- PostgreSQL: streaming replikacija je po zadanom asinkrona. Sa sinkronom replikacijom svaki commit čeka potvrdu sljedbenika; ako sinkroni sljedbenik ispadne, commit možda nikad ne završi.
+
+- `synchronous_commit = remote_apply`: commit čeka dok promjena ne postane vidljiva upitima na sljedbeniku.
+
+Izvori: [PostgreSQL, Synchronous Replication](https://www.postgresql.org/docs/current/warm-standby.html); [synchronous_commit](https://www.postgresql.org/docs/current/runtime-config-wal.html).
+:::
+
+## Zaostajanje replikacije {.visual-definitions}
+
+::: {.definition number="6.3"}
+**Zaostajanje replikacije (replication lag)** je vrijeme između potvrde upisa na vođi i trenutka kada ga sljedbenik primijeni. Čitanje sa sljedbenika u tom razdoblju je **zastarjelo čitanje**.
+:::
+
+![](assets/stale-read.hr.svg){fig-alt="Studentica sprema v2 na vođi i dobiva potvrdu. Odmah zatim osvježava stranicu, čitanje ide sljedbeniku 2 koji još ima v1 i vraća v1. Promjena v2 stiže sljedbeniku tek kasnije." height=330px}
+
+::: {.notes}
+- **Priča:** Ovo je točno situacija s glasanja.
+
+- PostgreSQL: podaci na rezervnom poslužitelju stižu s malim kašnjenjem; dokumentacija kaže da je rezervni „s vremenom konzistentan” (eventually consistent) s primarnim.
+
+- Zaostajanje je obično kratko, ali pod opterećenjem ili pri problemima mreže raste na sekunde i minute.
+
+Izvori: [PostgreSQL, Hot Standby](https://www.postgresql.org/docs/current/hot-standby.html).
+:::
+
+## Simulator: vođa, sljedbenici i zaostajanje
+
+```{=html}
+<div class="rl-widget"></div>
+<script src="assets/replication-lag.js"></script>
+```
+
+::: {.notes}
+- **Priča:** Mijenjamo zaostajanje, način čitanja i sinkronost i gledamo tri cijene.
+
+- Bilo koja replika, 1 s: dio osvježavanja ne vidi svoju verziju. 5 s: većina onih koja odu na sljedbenika 2.
+
+- Uvijek vođa: nema zastarjelih, ali sva čitanja idu vođi (100 %).
+
+- Čitaj vlastite upise: nema zastarjelih, a vođa dobiva samo preusmjerena čitanja.
+
+- Sinkrono + ispad sljedbenika 1: upisi u tom razdoblju nemaju potvrdu. Asinkrono ih prima.
+:::
+
+## Jamstva čitanja {.visual-definitions .dense-table}
+
+::: {.definition number="6.4"}
+**Čitaj vlastite upise (read-your-writes):** nakon upisa isti klijent uvijek čita tu ili noviju vrijednost. **Monotona čitanja:** klijent nakon novije vrijednosti nikad ne pročita stariju.
+:::
+
+| Jamstvo | Kršenje u portalu | Tipično rješenje |
+|:---|:---|:---|
+| Čitaj vlastite upise | „Spremljeno”, a zatim v1 | čitanje s vođe ili replike koja je stigla do upisa |
+| Monotona čitanja | prvo v2, zatim opet v1 | isti klijent čita s iste replike |
+
+::: {.notes}
+- **Priča:** Ne treba uvijek „najnovije za sve”; često je dovoljno da klijent ne vidi da ide unatrag.
+
+- Terry i sur. (1994) uvode četiri jamstva sesije: čitaj vlastite upise, monotona čitanja, upisi slijede čitanja i monotoni upisi. Danas prva dva.
+
+- Vogels: konzistentnost sesije = čitaj vlastite upise dok sesija traje.
+
+Izvori: [Terry i sur., Session Guarantees](https://www.cs.cornell.edu/courses/cs734/2000FA/cached%20papers/SessionGuaranteesPDIS_1.html); [Vogels, Eventually Consistent](https://www.allthingsdistributed.com/2008/12/eventually_consistent.html).
+:::
+
+## Monotona čitanja
+
+![](assets/monotonic-reads.hr.svg){fig-alt="Studentica prvo čita sa sljedbenika 1 koji već ima v2 i dobiva v2. Drugo čitanje ide sljedbeniku 2 koji zaostaje i vraća v1. Vrijeme za studenticu ide unatrag." height=420px}
+
+::: {.notes}
+- **Priča:** Dvije replike s različitim zaostajanjem: svako čitanje samo po sebi je „dopušteno”, ali zajedno izgledaju kao vraćanje vremena.
+
+- Rješenje: isti korisnik uvijek na istu repliku (npr. po ID-u studenta), uz pažnju kad ta replika ispadne.
+:::
+
+## Čitaj vlastite upise u PostgreSQL-u {.code-slide}
+
+:::: {.columns}
+::: {.column width="55%"}
+```sql
+-- na vođi, nakon spremanja predaje
+SELECT pg_current_wal_lsn();      -- npr. 0/3A1F2B8
+
+-- na sljedbeniku, prije čitanja
+SELECT pg_last_wal_replay_lsn()
+       >= '0/3A1F2B8'::pg_lsn;    -- stigao?
+```
+:::
+::: {.column width="45%"}
+- Portal zapamti položaj u dnevniku (**LSN**) nakon svog upisa, npr. u sesiji.
+- Sljedbenik koji još nije stigao do tog položaja: čitanje ide **vođi** ili pričeka.
+- Ili: `synchronous_commit = remote_apply`, uz cijenu sporijih upisa.
+:::
+::::
+
+::: {.notes}
+- **Priča:** Odgovor C s glasanja u stvarnoj bazi: verzija koju pamtimo je položaj u dnevniku.
+
+- pg_current_wal_lsn vraća trenutni položaj upisa u WAL; pg_last_wal_replay_lsn zadnji položaj koji je sljedbenik primijenio. LSN iz primjera je ilustrativan.
+
+- Ovo je skica; biblioteke i posrednici (proxy) često nude isto preusmjeravanje.
+
+Izvori: [PostgreSQL, System Administration Functions](https://www.postgresql.org/docs/current/functions-admin.html).
+:::
+
+## Vježba: koje je jamstvo prekršeno? {.exercise-slide .dense-table}
+
+| Situacija | Jamstvo |
+|:---|:---|
+| Nastavnik upiše ocjenu, osvježi i ne vidi je. | [čitaj vlastite upise]{.fragment fragment-index=1} |
+| Student vidi ocjenu 5, osvježi i vidi „nije ocijenjeno”. | [monotona čitanja]{.fragment fragment-index=2} |
+| Student vidi ocjenu tek minutu nakon što ju je nastavnik upisao. | [ništa od ovoga: dopušteno zaostajanje]{.fragment fragment-index=3} |
+| Komentar se pojavi prije predaje na koju se odnosi. | [uzročnost (05): odgovor prije pitanja]{.fragment fragment-index=4} |
+
+::: {.notes}
+- **Priča:** Vježbamo imenovati anomaliju prije nego što biramo rješenje.
+
+- Rad u paru 2 minute, zatim otkrivati redak po redak.
+
+- Treći redak: različiti klijenti; čitaj vlastite upise ne obećava ništa drugim korisnicima. To vodi na linearizabilnost.
+:::
+
+## Linearizabilnost {.visual-definitions}
+
+::: {.definition number="6.5"}
+Sustav je **linearizabilan** ako se svaka operacija čini kao da se izvršila odjednom, u nekom trenutku između početka i kraja, na **jednoj kopiji** podataka.
+:::
+
+![](assets/linearizability.hr.svg){fig-alt="Operacije klijenata kao pravokutnici u stvarnom vremenu. Klijent 1 upisuje v2, klijent 2 zatim čita v2, a klijent 3 počinje nakon što je klijent 2 završio i čita v1. To nije linearizabilno." height=340px}
+
+::: {.notes}
+- **Priča:** Najjače jamstvo: sustav se ponaša kao da replikacije nema.
+
+- Vrijedi za sve klijente, i one koji međusobno ne komuniciraju; to nije relacija „dogodilo se prije” iz 05, nego stvarno vrijeme.
+
+- Ne miješati s „serijalizabilnost” iz transakcija (09).
+
+- Cijena: svaka operacija mora razgovarati s većinom ili vođom; više poruka i čekanja.
+
+Izvori: [Kleppmann §7.2](https://www.cl.cam.ac.uk/teaching/2122/ConcDisSys/dist-sys-notes.pdf).
+:::
+
+## Kvorumi: replikacija bez vođe {.visual-definitions}
+
+::: {.definition number="6.6"}
+**Kvorum** je najmanji skup replika koje moraju odgovoriti da bi operacija uspjela. Uz **n** replika, upis čeka **w**, čitanje **r**; ako je **w + r > n**, svako čitanje vidi zadnji potvrđeni upis.
+:::
+
+![](assets/quorum.hr.svg){fig-alt="Tri replike. Upis v2 potvrdile su B i C; replika A je propustila upis i ima v1. Čitanje je pitalo A i B; B ima v2, pa čitatelj bira v2. n = 3, w + r = 4 > 3." height=330px}
+
+::: {.notes}
+- **Priča:** Druga obitelj sustava (Dynamo, Cassandra): upis ide svim replikama, a čeka se samo dio odgovora.
+
+- Cassandra: ONE, QUORUM = većina, ALL; upisi idu svim replikama bez obzira na razinu; W + R > RF znači da potvrđeni upisi budu vidljivi čitanjima.
+
+- Pozor: kvorum sam po sebi nije linearizabilan (Kleppmann); treba još popravak pri čitanju prije odgovora.
+
+Izvori: [Kleppmann §5.2, §7.2](https://www.cl.cam.ac.uk/teaching/2122/ConcDisSys/dist-sys-notes.pdf); [Cassandra, Dynamo](https://cassandra.apache.org/doc/stable/cassandra/architecture/dynamo.html).
+:::
+
+## Simulator: kvorumi
+
+```{=html}
+<div class="qu-widget"></div>
+<script src="assets/quorum.js"></script>
+```
+
+::: {.notes}
+- **Priča:** Biramo n, w i r, isključujemo replike i provjeravamo vidi li čitanje zadnji upis.
+
+- n = 3, w = 2, r = 2: isključiti A, upisati v2, vratiti A, čitati: čitanje i dalje vidi v2.
+
+- w = 1, r = 1: isključiti B i C, upisati, vratiti ih, čitati: najgori izbor vraća v1.
+
+- w = 3: jedna ispala replika i upis ne uspijeva. Kompromis dostupnosti upisa i čitanja.
+
+- „Popravi zaostale”: anti-entropija; replike razmjenjuju razlike u pozadini.
+:::
+
+## Konačna konzistentnost i particija {.visual-definitions}
+
+::: {.definition number="6.7"}
+**Konačna konzistentnost (eventual consistency):** ako nema novih upisa, sva čitanja s vremenom vraćaju zadnju upisanu vrijednost.
+:::
+
+![](assets/partition.hr.svg){fig-alt="Replike A i B s jedne strane particije prihvaćaju upis v2; replika C s druge strane ima v1. Čitanje na C mora čekati da particija prođe ili vratiti v1." height=340px}
+
+**Za vrijeme particije** biramo: linearizabilnost **ili** dostupnost (CAP).
+
+::: {.notes}
+- **Priča:** Ako želimo raditi i odvojeni od većine (mobitel bez mreže, drugi podatkovni centar), odustajemo od „najnovijeg”.
+
+- Definicija po Vogelsu; nema roka koliko „s vremenom” traje.
+
+- CAP: izbor se nameće samo za vrijeme particije; „izaberi 2 od 3” je pogrešno pojednostavljenje (Kleppmann).
+
+- Konkurentni upisi na obje strane: sukob; LWW gubi podatke, vektori iz 05 čuvaju obje verzije.
+
+Izvori: [Vogels](https://www.allthingsdistributed.com/2008/12/eventually_consistent.html); [Kleppmann §7.3](https://www.cl.cam.ac.uk/teaching/2122/ConcDisSys/dist-sys-notes.pdf).
+:::
+
+## Vježba: koje jamstvo za koji podatak? {.exercise-slide .dense-table}
+
+| Podatak u portalu | Koje jamstvo treba? |
+|:---|:---|
+| Studentu: je li predaja spremljena | |
+| Nastavniku: popis predaja u trenutku roka | |
+| Broj predaja na naslovnici | |
+| Komentari nastavnika na predaju | |
+
+Za svaki redak: **odakle čitati** (vođa, bilo koja replika, ista replika) i **cijena**.
+
+::: {.notes}
+- **Priča:** Ista baza, različita jamstva za različite podatke.
+
+- Rad u paru 3 minute, zatim tri para izlažu.
+
+- Očekivano: 1 čitaj vlastite upise; 2 linearizabilno (vođa), odluka o roku; 3 konačna konzistentnost, broj smije kasniti; 4 monotona čitanja i uzročnost (komentar nakon predaje).
+
+- Više obranjivih odgovora; tražiti cijenu svakog izbora.
+:::
+
+## Natrag na početak: gdje je moja v2?
+
+| Odgovor | Cijena |
+|:---|:---|
+| **A** Uvijek čitati s vođe | točno, ali sva čitanja na vođi; sljedbenici samo čekaju ispad |
+| **B** Čekati sve potvrde | i dalje zastarjelo bez `remote_apply`; upisi čekaju sporu ili ispalu repliku |
+| **C** Pamtiti verziju upisa | čitaj vlastite upise uz malo preusmjerenih čitanja; ne obećava ništa drugim korisnicima |
+
+**Za portal:** C za studentičine vlastite predaje, A za odluke uz rok.
+
+::: {.notes}
+- **Priča:** Zatvaramo uvodno pitanje: najčešće C, uz A gdje treba linearizabilnost.
+
+- B: sinkrona replikacija na sve smanjuje dostupnost upisa; s običnim `on` potvrda znači da je promjena zapisana, ne nužno vidljiva upitima.
+
+- Vratiti se na argumente iz glasanja.
+:::
+
+## 🔥 Kako napraviti lošu replikaciju
+
+- Čitati sa sljedbenika odmah nakon upisa i pretpostaviti da je tamo.
+- Sinkrona replikacija na **jednog** sljedbenika bez zamjene: njegov ispad zaustavi sve upise.
+- Ne nadzirati **zaostajanje**.
+- Kvorumi s **w + r ≤ n**, a obećavati svježa čitanja.
+- Pravilo zadnjeg upisa za podatke koje se ne smije izgubiti.
+- Svaka replika prihvaća upise **bez pravila za sukobe**.
+
+::: {.notes}
+- **Priča:** Suprotan primjer: kako svaki od današnjih alata upotrijebiti krivo.
+
+- Za drugi redak: više kandidata u `synchronous_standby_names`, tako da upis čeka bilo kojeg od njih.
+:::
+
+## Sažetak
+
+- **Replikacija** daje dostupnost i kapacitet čitanja, ako sustav radi dok dio replika ne radi.
+- **Vođa** određuje redoslijed upisa; sljedbenici ga ponavljaju.
+- **Asinkrono:** brzo, ali sljedbenik zaostaje. **Sinkrono:** sporije i osjetljivo na ispad.
+- **Jamstva čitanja:** čitaj vlastite upise, monotona čitanja.
+- **Linearizabilnost:** kao jedna kopija; **kvorum** w + r > n.
+- **Konačna konzistentnost:** dostupno i za vrijeme particije, uz sukobe.
+
+::: {.notes}
+- **Priča:** Skupljamo šest ideja za svaki put kad podatke držimo na više mjesta.
+
+- Pitati jednog studenta da objasni zastarjelo čitanje u jednoj rečenici.
+:::
+
+## Osmislite sljedeći korak: vođa se sruši {.exercise-slide}
+
+Vođa baze predaja sruši se u **23:59:30**. Replikacija je asinkrona.
+
+1. Koji sljedbenik postaje vođa i **tko** to odlučuje?
+2. Što je s upisima koje je stari vođa potvrdio, a sljedbenici ih **nisu primili**?
+3. Stari vođa se vrati i misli da je i dalje vođa. Što sada?
+
+::: {.notes}
+- **Priča:** Jedan vođa rješava poredak, ali i sam ispada; zamjena vođe je predavanje 07.
+
+- Obranjivi odgovori: ručna zamjena; automatska uz nadzor; sljedbenik s najviše primijenjenog dnevnika; sinkroni sljedbenik da se ne izgube potvrđeni upisi.
+
+- 3: dva vođe (split brain) dovodi do dvaju redoslijeda; rješenje traži većinu i mandate (07).
+:::
+
+## Za vaš projekt: kopije podataka {.use-case-slide}
+
+U **prijavi projekta** pokažite:
+
+- koje podatke držite u **više kopija** i zašto;
+- odakle se **čita** nakon upisa i koje jamstvo korisnik dobiva;
+- što se događa s potvrđenim upisima kad **vođa ispadne**.
+
+::: {.notes}
+- **Priča:** Povezujemo današnje pojmove s prijavom projekta.
+
+- Najčešće dovoljno: jedna baza s vođom, čitanja s vođe ili čitaj vlastite upise; sljedbenici za izvještaje i oporavak.
+:::

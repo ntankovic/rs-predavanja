@@ -1,0 +1,170 @@
+[
+  {
+    "slide": 1,
+    "title": "Particioniranje i skaliranje",
+    "start": 0,
+    "end": 0.5,
+    "minutes": 0.5
+  },
+  {
+    "slide": 2,
+    "title": "Evidencija prisutnosti (zajednički slajd)",
+    "start": 0.5,
+    "end": 1.0,
+    "minutes": 0.5
+  },
+  {
+    "slide": 3,
+    "title": "Zadatak: 50 000 studenata",
+    "start": 1.0,
+    "end": 3.5,
+    "minutes": 2.5
+  },
+  {
+    "slide": 4,
+    "title": "Jedan čvor na 100 %",
+    "start": 3.5,
+    "end": 5.5,
+    "minutes": 2
+  },
+  {
+    "slide": 5,
+    "title": "Što trebamo znati da bismo odlučili?",
+    "start": 5.5,
+    "end": 6.5,
+    "minutes": 1
+  },
+  {
+    "slide": 6,
+    "title": "Particioniranje",
+    "start": 6.5,
+    "end": 9.5,
+    "minutes": 3
+  },
+  {
+    "slide": 7,
+    "title": "Po rasponu ili raspršivanjem",
+    "start": 9.5,
+    "end": 13.0,
+    "minutes": 3.5
+  },
+  {
+    "slide": 8,
+    "title": "Raspon ili raspršivanje?",
+    "start": 13.0,
+    "end": 15.5,
+    "minutes": 2.5
+  },
+  {
+    "slide": 9,
+    "title": "Vruća particija",
+    "start": 15.5,
+    "end": 19.0,
+    "minutes": 3.5
+  },
+  {
+    "slide": 10,
+    "title": "Simulator: ključ particije",
+    "start": 19.0,
+    "end": 23.0,
+    "minutes": 4
+  },
+  {
+    "slide": 11,
+    "title": "Razbijanje vrućeg ključa",
+    "start": 23.0,
+    "end": 25.5,
+    "minutes": 2.5
+  },
+  {
+    "slide": 12,
+    "title": "Upiti preko particija",
+    "start": 25.5,
+    "end": 28.5,
+    "minutes": 3
+  },
+  {
+    "slide": 13,
+    "title": "Dodajemo čvor",
+    "start": 28.5,
+    "end": 31.5,
+    "minutes": 3
+  },
+  {
+    "slide": 14,
+    "title": "Konzistentno raspršivanje",
+    "start": 31.5,
+    "end": 34.5,
+    "minutes": 3
+  },
+  {
+    "slide": 15,
+    "title": "Fiksni broj particija",
+    "start": 34.5,
+    "end": 37.5,
+    "minutes": 3
+  },
+  {
+    "slide": 16,
+    "title": "Simulator: dodajemo čvor",
+    "start": 37.5,
+    "end": 41.5,
+    "minutes": 4
+  },
+  {
+    "slide": 17,
+    "title": "Predmemorija",
+    "start": 41.5,
+    "end": 45.0,
+    "minutes": 3.5
+  },
+  {
+    "slide": 18,
+    "title": "Usko grlo se seli",
+    "start": 45.0,
+    "end": 47.5,
+    "minutes": 2.5
+  },
+  {
+    "slide": 19,
+    "title": "Vježba: odaberi ključ",
+    "start": 47.5,
+    "end": 52.0,
+    "minutes": 4.5
+  },
+  {
+    "slide": 20,
+    "title": "Natrag na početak: jedan čvor na 100 %",
+    "start": 52.0,
+    "end": 54.0,
+    "minutes": 2
+  },
+  {
+    "slide": 21,
+    "title": "🔥 Kako napraviti loše particioniranje",
+    "start": 54.0,
+    "end": 55.0,
+    "minutes": 1
+  },
+  {
+    "slide": 22,
+    "title": "Sažetak",
+    "start": 55.0,
+    "end": 56.5,
+    "minutes": 1.5
+  },
+  {
+    "slide": 23,
+    "title": "Osmislite sljedeći korak: tko smije i kako znamo?",
+    "start": 56.5,
+    "end": 59.0,
+    "minutes": 2.5
+  },
+  {
+    "slide": 24,
+    "title": "Za vaš projekt: particije",
+    "start": 59.0,
+    "end": 60.0,
+    "minutes": 1
+  }
+]

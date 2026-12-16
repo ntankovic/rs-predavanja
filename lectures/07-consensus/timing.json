@@ -1,0 +1,177 @@
+[
+  {
+    "slide": 1,
+    "title": "Konsenzus i izbor vođe",
+    "start": 0,
+    "end": 0.5,
+    "minutes": 0.5
+  },
+  {
+    "slide": 2,
+    "title": "Evidencija prisutnosti (zajednički slajd)",
+    "start": 0.5,
+    "end": 1.0,
+    "minutes": 0.5
+  },
+  {
+    "slide": 3,
+    "title": "Zadatak: vođa se sruši",
+    "start": 1.0,
+    "end": 4.0,
+    "minutes": 3
+  },
+  {
+    "slide": 4,
+    "title": "Kako spriječiti dva vođe?",
+    "start": 4.0,
+    "end": 6.5,
+    "minutes": 2.5
+  },
+  {
+    "slide": 5,
+    "title": "Što trebamo znati da bismo odlučili?",
+    "start": 6.5,
+    "end": 7.5,
+    "minutes": 1
+  },
+  {
+    "slide": 6,
+    "title": "Ručna zamjena vođe",
+    "start": 7.5,
+    "end": 9.0,
+    "minutes": 1.5
+  },
+  {
+    "slide": 7,
+    "title": "Problem konsenzusa",
+    "start": 9.0,
+    "end": 12.0,
+    "minutes": 3
+  },
+  {
+    "slide": 8,
+    "title": "Replicirani dnevnik",
+    "start": 12.0,
+    "end": 15.0,
+    "minutes": 3
+  },
+  {
+    "slide": 9,
+    "title": "Pretpostavke: sigurnost ne ovisi o satovima",
+    "start": 15.0,
+    "end": 18.0,
+    "minutes": 3
+  },
+  {
+    "slide": 10,
+    "title": "Uloge u Raftu",
+    "start": 18.0,
+    "end": 20.5,
+    "minutes": 2.5
+  },
+  {
+    "slide": 11,
+    "title": "Mandat i izbor vođe",
+    "start": 20.5,
+    "end": 24.0,
+    "minutes": 3.5
+  },
+  {
+    "slide": 12,
+    "title": "Zašto većina?",
+    "start": 24.0,
+    "end": 27.0,
+    "minutes": 3
+  },
+  {
+    "slide": 13,
+    "title": "Particija: dva čvora misle da su vođa",
+    "start": 27.0,
+    "end": 30.0,
+    "minutes": 3
+  },
+  {
+    "slide": 14,
+    "title": "Simulator: Raft",
+    "start": 30.0,
+    "end": 35.0,
+    "minutes": 5
+  },
+  {
+    "slide": 15,
+    "title": "Replikacija dnevnika i potvrda",
+    "start": 35.0,
+    "end": 38.0,
+    "minutes": 3
+  },
+  {
+    "slide": 16,
+    "title": "Tko smije postati vođa?",
+    "start": 38.0,
+    "end": 41.0,
+    "minutes": 3
+  },
+  {
+    "slide": 17,
+    "title": "Vježba: tko može postati vođa?",
+    "start": 41.0,
+    "end": 45.5,
+    "minutes": 4.5
+  },
+  {
+    "slide": 18,
+    "title": "Čitanje: i vođa može biti zastario",
+    "start": 45.5,
+    "end": 47.5,
+    "minutes": 2
+  },
+  {
+    "slide": 19,
+    "title": "Konsenzus u praksi",
+    "start": 47.5,
+    "end": 49.5,
+    "minutes": 2
+  },
+  {
+    "slide": 20,
+    "title": "Token ograde: zaštita od starog vođe",
+    "start": 49.5,
+    "end": 52.0,
+    "minutes": 2.5
+  },
+  {
+    "slide": 21,
+    "title": "Natrag na početak: kako spriječiti dva vođe?",
+    "start": 52.0,
+    "end": 54.0,
+    "minutes": 2
+  },
+  {
+    "slide": 22,
+    "title": "🔥 Kako napraviti loš konsenzus",
+    "start": 54.0,
+    "end": 55.0,
+    "minutes": 1
+  },
+  {
+    "slide": 23,
+    "title": "Sažetak",
+    "start": 55.0,
+    "end": 56.5,
+    "minutes": 1.5
+  },
+  {
+    "slide": 24,
+    "title": "Osmislite sljedeći korak: ispad usred zahtjeva",
+    "start": 56.5,
+    "end": 59.0,
+    "minutes": 2.5
+  },
+  {
+    "slide": 25,
+    "title": "Za vaš projekt: jedan vođa",
+    "start": 59.0,
+    "end": 60.0,
+    "minutes": 1
+  }
+]

@@ -1,0 +1,388 @@
+---
+title: "Raspodijeljene transakcije i tijekovi rada"
+version: "1.1"
+subtitle: "Raspodijeljeni sustavi · Predavanje 09"
+author: "izv. prof. dr. sc. Nikola Tanković"
+institute: "Fakultet informatike Sveučilišta Jurja Dobrile u Puli"
+title-slide-attributes:
+  data-notes: |
+    - Pozdrav. Danas: jedna poslovna radnja koja mijenja podatke u dvije usluge, svaka sa svojom bazom.
+    - Najprije zadatak s kraja prošlog predavanja.
+format:
+  revealjs:
+    css:
+      - assets/lecture.css
+      - assets/lecture.hr.css
+    transition: none
+    center: false
+    width: 1120
+    height: 700
+---
+
+## Zadatak: dvije usluge, jedna prijava {.exercise-slide .dense-table}
+
+Usluga **Teme** rezervira temu, usluga **Timovi** upisuje tim. Svaka ima **svoju bazu**.
+
+| Pitanje | Odgovor |
+|:---|:---|
+| Teme rezervira, Timovi odbije. Što s rezervacijom? | [Mora se **otkazati**, inače tema ostaje zauzeta bez tima.]{.fragment fragment-index=1} |
+| Može li „ili obje, ili nijedna”? | [Da, uz protokol **atomarne potvrde** (2PC), ali uz cijenu.]{.fragment fragment-index=2} |
+| Koordinator se sruši između koraka? | [Mora **zapamtiti** dokle je stigao (08), inače nitko ne zna što dalje.]{.fragment fragment-index=3} |
+
+[**Danas:** dva načina: dvofazna potvrda i saga.]{.fragment fragment-index=4}
+
+::: {.notes}
+- **Priča:** Zatvaramo izazov iz 08; outbox čuva jedan učinak uz jednu bazu, a ovdje su dvije baze.
+
+- Pitati dvoje-troje studenata prije otkrivanja.
+:::
+
+## Rezervirano, a tima nema {.example-slide}
+
+Tim **T7** prijavljuje temu **12**. Teme je rezervira, a Timovi odbije upis jer T7 **već ima temu**. Tema 12 ostaje zauzeta.
+
+**Kako to spriječiti?**
+
+::: {.answer-chips}
+[**A** Dvofazna potvrda preko obje baze]{.answer-chip .answer-a}
+[**B** Nakon odbijanja otkazati rezervaciju]{.answer-chip .answer-b}
+[**C** Teme i Timovi u istoj bazi]{.answer-chip .answer-c}
+:::
+
+::: {.vote-explain}
+- **A:** obje baze pripreme promjenu, a koordinator ih zajedno potvrdi ili poništi.
+- **B:** svaka usluga potvrdi svoj korak; ako kasniji ne uspije, raniji se poništi novim korakom.
+- **C:** jedna transakcija u jednoj bazi.
+:::
+
+::: {.notes}
+- **Priča:** Otvaramo pitanje na koje odgovaramo na kraju; sva tri odgovora su obranjiva, s različitom cijenom.
+
+- Glasanje 30 s; po jedan student brani svaki odgovor. Ne otkrivati odgovor.
+:::
+
+## Što trebamo znati da bismo odlučili?
+
+- Koje **pravilo** obuhvaća obje usluge?
+- Što je **atomarna potvrda** i kako radi **dvofazna potvrda**?
+- Što se događa kad se **koordinator** sruši?
+- Što je **saga** i zašto kompenzacija nije poništenje?
+- Što gubimo bez **izolacije** i kako izabrati pristup?
+
+::: {.notes}
+- **Priča:** Pet pitanja čine plan predavanja.
+:::
+
+## Pravilo preko dviju usluga {.visual-definitions}
+
+::: {.definition number="9.1"}
+**Raspodijeljena transakcija** čita ili mijenja podatke na više čvorova ili usluga, a treba vrijediti kao jedna: **invarijanta** (01) mora vrijediti i kad obuhvaća podatke u više baza.
+:::
+
+![](assets/two-services.hr.svg){fig-alt="Prijava teme (tim T7, tema 12) mijenja uslugu Teme (je li tema 12 zauzeta) i uslugu Timovi (ima li T7 temu). Invarijanta preko dviju baza: tema je zauzeta ako i samo ako je neki tim ima; svaki tim ima najviše jednu temu. Nijedna baza je ne može provjeriti sama." height=360px}
+
+::: {.notes}
+- **Priča:** Ishod predavanja: prepoznati invarijantu koja obuhvaća dvije usluge.
+
+- Pitati studente za drugu takvu invarijantu u portalu (npr. broj mjesta na terminu obrane i popis prijavljenih).
+
+- Kad su obje tablice u jednoj bazi, ovo je obična transakcija; problem nastaje granicom usluga iz 02.
+:::
+
+## Atomarna potvrda {.visual-definitions}
+
+::: {.definition number="9.2"}
+**Atomarna potvrda (atomic commit):** svi čvorovi transakcije **potvrde** ili svi **ponište**. Ako ijedan čvor ne može potvrditi ili se sruši, poništavaju svi.
+:::
+
+- Lokalna transakcija (ACID): ili se dogodi sve, ili ništa; potvrđeno je trajno (08: WAL).
+- Preko više baza to isto moramo **dogovoriti** porukama.
+- Izgleda kao konsenzus (07), ali nije isto.
+
+::: {.notes}
+- **Priča:** Atomarnost poznajemo iz baza; ovdje je tražimo preko mreže.
+
+Izvori: [Kleppmann, Distributed Systems, §7.1](https://www.cl.cam.ac.uk/teaching/2122/ConcDisSys/dist-sys-notes.pdf).
+:::
+
+## Atomarna potvrda nije konsenzus {.dense-table}
+
+| | Konsenzus (07) | Atomarna potvrda |
+|:---|:---|:---|
+| Što čvorovi daju | **prijedlog** vrijednosti | **glas**: potvrdi ili poništi |
+| Što se odlučuje | bilo koji od prijedloga | potvrdi samo ako **svi** glasaju „da” |
+| Ispad čvora | podnosi ga dok radi **većina** | sudionik ispao → **poništi** |
+
+**Konsenzus treba većinu; atomarna potvrda treba svakoga.**
+
+::: {.notes}
+- **Priča:** Zato atomarna potvrda ne može „preglasati” sudionika koji je pao.
+
+Izvori: [Kleppmann §7.1, slajd 123](https://www.cl.cam.ac.uk/teaching/2122/ConcDisSys/dist-sys-notes.pdf).
+:::
+
+## Dvofazna potvrda (2PC) {.visual-definitions}
+
+::: {.definition number="9.3"}
+U **dvofaznoj potvrdi** koordinator najprije šalje **pripremi** svim sudionicima; svaki odgovori „da” ili „ne”. Ako su svi rekli „da”, koordinator zapiše i pošalje **potvrdi**, inače **poništi**.
+:::
+
+![](assets/2pc.hr.svg){fig-alt="Koordinator šalje pripremi Temama i Timovima. Teme zapisuje promjene na disk i drži zaključavanja, obje odgovaraju da. Koordinator zapisuje odluku potvrdi i šalje je; obje potvrđuju." height=340px}
+
+::: {.notes}
+- **Priča:** „Da” u prvoj fazi je obećanje: sudionik zapiše promjene na disk i provjeri ograničenja, pa sigurno može potvrditi.
+
+- Do odluke sudionik drži zaključavanja; druge transakcije na tim redovima čekaju.
+
+- Ne miješati s dvofaznim zaključavanjem (2PL), koje daje izolaciju, ne atomarnost.
+
+Izvori: [Kleppmann §7.1](https://www.cl.cam.ac.uk/teaching/2122/ConcDisSys/dist-sys-notes.pdf).
+:::
+
+## Koordinator se sruši
+
+![](assets/in-doubt.hr.svg){fig-alt="Koordinator šalje pripremi, Teme i Timovi odgovaraju da, a koordinator se ruši prije odluke. Obje su nesigurne: ne smiju ni potvrditi ni poništiti i drže zaključavanja. Čekaju da se koordinator vrati i pročita odluku sa svog diska." height=360px}
+
+**Nesigurna transakcija** čeka koordinatora: 2PC **blokira**.
+
+::: {.notes}
+- **Priča:** Koordinator je jedinstvena točka ispada (08).
+
+- Sudionik ne smije sam odlučiti: ako potvrdi, a koordinator je odlučio poništiti, atomarnost je narušena.
+
+- Rješenje: koordinator kao replicirani dnevnik (07); npr. Paxos Commit (Gray i Lamport 2006): glasovi idu totalno uređenim odašiljanjem.
+
+Izvori: [Kleppmann §7.1, slajdovi 125–127](https://www.cl.cam.ac.uk/teaching/2122/ConcDisSys/dist-sys-notes.pdf).
+:::
+
+## 2PC u PostgreSQL-u {.code-slide}
+
+:::: {.columns}
+::: {.column width="55%"}
+```sql
+-- na bazi Teme
+BEGIN;
+UPDATE teme SET tim = 'T7' WHERE id = 12;
+PREPARE TRANSACTION 'prijava-T7-12';
+
+-- koordinator, kad su obje spremne
+COMMIT PREPARED 'prijava-T7-12';
+-- ili: ROLLBACK PREPARED 'prijava-T7-12';
+```
+:::
+::: {.column width="45%"}
+- Nakon `PREPARE` transakcija je **na disku** i ne pripada sesiji; preživi rušenje.
+- Drži **zaključavanja** dok netko ne pošalje odluku.
+- Namijenjeno **vanjskom upravitelju** transakcija, ne aplikaciji.
+:::
+::::
+
+::: {.notes}
+- **Priča:** 2PC postoji u bazama; dokumentacija upozorava da nije za aplikacije.
+
+- PostgreSQL preporučuje da se značajka drži isključenom (max_prepared_transactions = 0) ako se ne koristi, i upozorava da je nerazumno dugo držati pripremljene transakcije.
+
+Izvori: [PostgreSQL, PREPARE TRANSACTION](https://www.postgresql.org/docs/current/sql-prepare-transaction.html).
+:::
+
+## Simulator: dvofazna potvrda
+
+```{=html}
+<div class="tp-widget"></div>
+<script src="assets/twopc.js"></script>
+```
+
+::: {.notes}
+- **Priča:** Biramo glasove i trenutak rušenja koordinatora i idemo korak po korak.
+
+- Oba „da”, bez rušenja: potvrđeno u obje baze. Timovi „ne”: poništeno u obje.
+
+- Rušenje nakon pripreme: oba nesigurna i drže zaključavanja; „Koordinator se vraća”: nema odluke na disku, poništava.
+
+- Rušenje nakon odluke samo Temama: Teme potvrđene, Timovi nesigurni dok se koordinator ne vrati.
+:::
+
+## Saga {.visual-definitions}
+
+::: {.definition number="9.4"}
+**Saga** je niz lokalnih transakcija T1, T2, … Tn. Svaki korak Ti ima **kompenzaciju** Ci. Sustav jamči: ili se izvrše svi koraci, ili T1 … Tj i zatim Cj … C1.
+:::
+
+![](assets/saga.hr.svg){fig-alt="T1 Teme rezervira temu 12. T2 Timovi odbija upis jer T7 već ima temu. T3 Mentor se ne izvodi. Izvodi se kompenzacija C1 Teme: otkaži, tema 12 opet slobodna." height=330px}
+
+::: {.notes}
+- **Priča:** Ovo je odgovor B s glasanja: svaki korak se odmah potvrdi u svojoj bazi, a greška se popravlja novim korakom.
+
+- Garcia-Molina i Salem (1987) uveli su sage za duge transakcije u jednoj bazi; danas ih koristimo između usluga.
+
+- Nema blokiranja ni zaključavanja preko usluga.
+
+Izvori: [Garcia-Molina i Salem, Sagas (1987)](https://www.cs.cornell.edu/andru/cs711/2002fa/reading/sagas.pdf); [Richardson, Saga](https://microservices.io/patterns/data/saga.html).
+:::
+
+## Kompenzacija nije poništenje
+
+- Kompenzacija poništava korak **semantički**, ne vraća bazu u točno isto stanje.
+- „Otkaži rezervaciju” ostavlja trag: zapis o otkazu, možda obavijest.
+- Neki koraci se **ne mogu** kompenzirati: poslana e-pošta, isplata, pravno obvezujuća radnja.
+- Zato: nepovratne korake stavimo **na kraj**, kad je ostalo sigurno.
+- Kompenzacija se može ponoviti (08): mora biti **idempotentna**.
+
+::: {.notes}
+- **Priča:** Saga ne briše povijest, nego dodaje korak koji je ispravlja.
+
+- Primjer: rezervacija sjedala u avionu i otkazivanje (Garcia-Molina i Salem).
+
+- Azure: koraci kompenzacije ne idu uvijek točno obrnutim redom; korak se može izvesti više puta, pa treba biti idempotentan.
+
+Izvori: [Garcia-Molina i Salem](https://www.cs.cornell.edu/andru/cs711/2002fa/reading/sagas.pdf); [Microsoft, Compensating Transaction](https://learn.microsoft.com/en-us/azure/architecture/patterns/compensating-transaction).
+:::
+
+## Koreografija i orkestracija
+
+![](assets/choreography.hr.svg){fig-alt="Lijevo koreografija: Teme objavi događaj tema rezervirana, Timovi reagira i objavi tim upisan, Mentori reagira; nema središta. Desno orkestracija: upravitelj prijave pamti korak i redom poziva Teme, Timovi i Mentori." height=420px}
+
+::: {.notes}
+- **Priča:** Tko zna koji je sljedeći korak?
+
+- Koreografija: svaka lokalna transakcija objavljuje događaje koji pokreću sljedeću; lako za dva-tri koraka, teško pratiti kad ih je više.
+
+- Orkestracija: upravitelj govori sudionicima što izvesti; upravitelj mora trajno pamtiti stanje (outbox iz 08, ili mehanizam tijeka rada).
+
+Izvori: [Richardson, Saga](https://microservices.io/patterns/data/saga.html).
+:::
+
+## Saga nema izolaciju
+
+- Između T1 i C1 drugi student vidi temu 12 **zauzetu**, iako prijava neće uspjeti.
+- Drugi tim odustane od teme 12 i uzme lošiju: **učinak međustanja**.
+- **Semantička brava:** tema dobiva status **„na čekanju”** dok saga ne završi.
+- Drugi korisnici vide da stanje nije konačno, a aplikacija odlučuje što s tim.
+
+::: {.notes}
+- **Priča:** 2PC drži zaključavanja i skriva međustanja; saga ih pokazuje svima.
+
+- microservices.io: nedostatak izolacije traži protumjere, tehnike koje u aplikaciji ostvaruju dio izolacije; semantička brava je jedna od njih.
+
+Izvori: [Richardson, Saga](https://microservices.io/patterns/data/saga.html).
+:::
+
+## Simulator: saga
+
+```{=html}
+<div class="sg-widget"></div>
+<script src="assets/saga.js"></script>
+```
+
+::: {.notes}
+- **Priča:** Biramo korak koji ne uspije i gledamo kompenzacije i što vidi drugi student.
+
+- T3 ne uspijeva: C2, C1; drugi student je tijekom sage vidio temu zauzetu.
+
+- Uključiti semantičku bravu: drugi student vidi „na čekanju”.
+
+- E-pošta odmah nakon T1 i neuspjeh T3: ne može se povući, šalje se isprika. Zato nepovratno na kraj.
+:::
+
+## Vježba: 2PC, saga ili jedna baza? {.exercise-slide .dense-table}
+
+| Situacija | Pristup |
+|:---|:---|
+| Teme i Timovi održava isti tim, malo prometa | [**jedna baza**, jedna transakcija; granica usluge nije vrijedna cijene (02)]{.fragment fragment-index=1} |
+| Prijava teme + potvrda mentora koja traje danima | [**saga** s „na čekanju”; 2PC ne smije držati zaključavanja danima]{.fragment fragment-index=2} |
+| Dvije particije iste baze koje nude distribuirane transakcije | [**2PC** unutar baze (ugrađen, s repliciranim koordinatorom)]{.fragment fragment-index=3} |
+| Upis ocjene u ISVU i e-pošta studentu | [**saga** ili outbox; e-pošta zadnja, bez kompenzacije]{.fragment fragment-index=4} |
+
+::: {.notes}
+- **Priča:** Biramo po trajanju koraka, vlasništvu nad uslugama i cijeni blokiranja.
+
+- Rad u paru 3 minute, zatim redak po redak.
+
+- Treći redak: kod ugrađenih distribuiranih transakcija koordinator i oporavak rješava baza; Kleppmann pokazuje kako se koordinator učini otpornim konsenzusom (Paxos Commit).
+:::
+
+## Tijek rada mora preživjeti rušenje
+
+- Upravitelj sage je proces koji se može srušiti usred koraka (08).
+- Stanje sage (koji je korak potvrđen) mora biti **trajno**: tablica u bazi uz outbox.
+- Mehanizmi trajnih tijekova rada (npr. **Temporal**) pamte povijest događaja i nakon rušenja **ponavljaju** je do mjesta gdje su stali.
+- Svaki korak i dalje treba biti **idempotentan**: može se izvesti dvaput.
+
+::: {.notes}
+- **Priča:** Saga je plan oporavka iz 08 za više usluga.
+
+- Temporal: ako se aplikacija sruši, sustav automatski ponovno stvara stanje prije ispada; ne vraća memoriju iz snimke, nego ponavlja povijest događaja.
+
+Izvori: [Temporal, Workflows](https://docs.temporal.io/workflows).
+:::
+
+## Natrag na početak: rezervirano, a tima nema
+
+| Odgovor | Cijena |
+|:---|:---|
+| **A** Dvofazna potvrda | atomarno i izolirano, ali blokira ako koordinator padne; zaključavanja preko usluga |
+| **B** Otkazati rezervaciju | saga: nema blokiranja, ali međustanja su vidljiva; treba kompenzacija i „na čekanju” |
+| **C** Jedna baza | najjednostavnije i atomarno; vrijedi ako granica usluge nije nužna |
+
+**Za portal:** C ako se može, inače B s orkestracijom i semantičkom bravom.
+
+::: {.notes}
+- **Priča:** Zatvaramo uvodno pitanje: najprije pitamo treba li granica uopće.
+
+- Vratiti se na argumente iz glasanja.
+:::
+
+## 🔥 Kako napraviti lošu raspodijeljenu transakciju
+
+- Svaka tablica svoja usluga, pa 2PC za svaku prijavu.
+- 2PC preko usluga koje održavaju **drugi timovi**.
+- Saga bez kompenzacija: „neće se dogoditi”.
+- Nepovratan korak (e-pošta, isplata) **na početku** sage.
+- Stanje sage samo u memoriji upravitelja.
+- Kompenzacija koja nije idempotentna.
+
+::: {.notes}
+- **Priča:** Suprotan primjer: kako današnje alate upotrijebiti krivo.
+:::
+
+## Sažetak
+
+- **Invarijanta** preko dviju usluga traži raspodijeljenu transakciju ili drugačiju granicu.
+- **Atomarna potvrda:** svi potvrde ili svi ponište; treba glas **svakog** sudionika.
+- **2PC:** pripremi, pa odluka; ispad koordinatora **blokira** nesigurne.
+- **Saga:** lokalni koraci i **kompenzacije**; bez izolacije, uz semantičku bravu.
+- **Tijek rada** mora biti trajan, a koraci idempotentni.
+
+::: {.notes}
+- **Priča:** Pet ideja za radnju koja mijenja više usluga.
+
+- Pitati jednog studenta kad bi izabrao 2PC, a kad sagu.
+:::
+
+## Osmislite sljedeći korak: obavijesti svima {.exercise-slide}
+
+Kad se tema potvrdi, **pet usluga** treba saznati: Timovi, Mentori, Kalendar obrana, Obavijesti i Izvještaji.
+
+1. Treba li Teme pozivati svih pet i čekati odgovore?
+2. Što ako je Kalendar nedostupan sat vremena?
+3. Kako nova, šesta usluga dobije i **stare** događaje?
+
+::: {.notes}
+- **Priča:** Koreografija s mnogo primatelja vodi na redove poruka i tokove događaja, predavanje 10.
+
+- Obranjivi odgovori: objava događaja u red ili zapisnik (log); primatelji čitaju svojim tempom; zapisnik koji se čuva omogućuje ponovno čitanje.
+:::
+
+## Za vaš projekt: radnja preko usluga {.use-case-slide}
+
+U **prijavi projekta** pokažite:
+
+- koju **invarijantu** obuhvaća više usluga ili baza;
+- treba li ta granica uopće ili podaci mogu biti u **jednoj bazi**;
+- ako ne mogu: koje **korake i kompenzacije** ima vaša saga.
+
+::: {.notes}
+- **Priča:** Povezujemo raspodijeljene transakcije s prijavom projekta.
+
+- Najčešće je dovoljno: jedna baza; ako ne, orkestrirana saga sa stanjem u bazi i outboxom.
+:::

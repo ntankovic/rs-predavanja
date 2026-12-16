@@ -1,0 +1,400 @@
+---
+title: "Otpornost na kvarove i oporavak"
+version: "1.1"
+subtitle: "Raspodijeljeni sustavi · Predavanje 08"
+author: "izv. prof. dr. sc. Nikola Tanković"
+institute: "Fakultet informatike Sveučilišta Jurja Dobrile u Puli"
+title-slide-attributes:
+  data-notes: |
+    - Pozdrav. Danas: što se događa kad se proces sruši usred posla i kako se sustav vraća u ispravno stanje.
+    - Najprije zadatak s kraja prošlog predavanja.
+format:
+  revealjs:
+    css:
+      - assets/lecture.css
+      - assets/lecture.hr.css
+    transition: none
+    center: false
+    width: 1120
+    height: 700
+---
+
+## Zadatak: ispad usred zahtjeva {.exercise-slide .dense-table}
+
+Vođa **A** potvrdi predaju kod većine i sruši se prije odgovora. Portal ponovi zahtjev novom vođi **B**.
+
+| Pitanje | Odgovor |
+|:---|:---|
+| Spremljena jednom, dvaput ili nijednom? | [Bez dodatne zaštite **dvaput**: B vidi novi zahtjev.]{.fragment fragment-index=1} |
+| Što portal šalje uz zahtjev? | [**Ključ idempotentnosti** (03), isti u svakom pokušaju.]{.fragment fragment-index=2} |
+| Što B pamti? | [Obrađene ključeve, **u istom** repliciranom stanju kao predaje (Raft §8).]{.fragment fragment-index=3} |
+
+[**Danas:** isto pitanje kad u zahtjevu ima više koraka, a jedan od njih je izvan baze.]{.fragment fragment-index=4}
+
+::: {.notes}
+- **Priča:** Zatvaramo izazov iz 07 alatom iz 03; danas ga širimo na zahtjeve s više koraka.
+
+- Raft: klijent šalje jedinstveni serijski broj, a stroj stanja pamti zadnji obrađeni broj po klijentu i ne izvršava naredbu ponovno.
+
+- Pitati dvoje-troje studenata prije otkrivanja.
+:::
+
+## Spremljeno, a potvrde nema {.example-slide}
+
+Portal spremi predaju u bazu, zatim pošalje **e-poštu potvrde** i odgovori studentici. Poslužitelj se **sruši** odmah nakon spremanja.
+
+**Kako osigurati da studentica dobije točno jednu potvrdu?**
+
+::: {.answer-chips}
+[**A** Poslati sve iz zadnjeg sata]{.answer-chip .answer-a}
+[**B** Zapisati „pošalji” u istoj transakciji]{.answer-chip .answer-b}
+[**C** Prvo poslati e-poštu, zatim spremiti]{.answer-chip .answer-c}
+:::
+
+::: {.vote-explain}
+- **A:** pri pokretanju ponovno pošalji potvrde za sve predaje iz zadnjeg sata.
+- **B:** uz predaju u istoj transakciji spremi i zadatak „pošalji potvrdu”, a šalji iz tog zapisa.
+- **C:** obrni redoslijed: e-pošta prije spremanja.
+:::
+
+::: {.notes}
+- **Priča:** Otvaramo pitanje na koje odgovaramo na kraju: učinak u bazi i učinak izvan baze.
+
+- Glasanje 30 s; po jedan student brani svaki odgovor. Ne otkrivati odgovor.
+:::
+
+## Što trebamo znati da bismo odlučili?
+
+- Kako razlikovati **kvar** dijela od **ispada** sustava i koliko je ispada prihvatljivo?
+- Kako sustav **otkrije** da je nešto palo?
+- Što **preživi** rušenje procesa, a što ne?
+- Kako složiti obradu da se nakon rušenja **nastavi** bez gubitka i dupliciranja?
+- Kako spriječiti da kvar jedne usluge **sruši** ostale?
+
+::: {.notes}
+- **Priča:** Pet pitanja čine plan predavanja.
+:::
+
+## Kvar i ispad {.visual-definitions}
+
+::: {.definition number="8.1"}
+**Kvar (fault)** je pogreška dijela sustava: čvora, diska, mreže ili usluge. **Ispad (failure)** je kad sustav kao cjelina ne pruža uslugu. Sustav je **otporan na kvarove** ako radi i dok je do određenog broja dijelova u kvaru.
+:::
+
+- Otpornost je uvijek **do nekog broja** kvarova: 3 čvora s većinom podnose 1 (07).
+- **Jedinstvena točka ispada (SPOF):** dio čiji kvar ruši cijeli sustav.
+- Cilj nije sustav bez kvarova, nego sustav u kojem **kvar ne postaje ispad**.
+
+::: {.notes}
+- **Priča:** Kvarove ne možemo izbjeći; možemo ih spriječiti da postanu ispad.
+
+- Primjeri SPOF-a u portalu: jedna baza bez replike, jedan DNS zapis, jedna instanca reda poruka.
+
+Izvori: [Kleppmann, Distributed Systems, §2.4](https://www.cl.cam.ac.uk/teaching/2122/ConcDisSys/dist-sys-notes.pdf).
+:::
+
+## Dostupnost i devetke {.visual-definitions .dense-table}
+
+::: {.definition number="8.2"}
+**Dostupnost** je udio vremena (ili zahtjeva) u kojem usluga ispravno odgovara. **SLO** je ciljana vrijednost mjere usluge (**SLI**), a **SLA** ugovor koji uz SLO određuje posljedice.
+:::
+
+| Dostupnost | Nedostupno godišnje |
+|:---|:---|
+| 99 % (dvije devetke) | 3,7 dana |
+| 99,9 % | 8,8 sati |
+| 99,99 % | 53 minute |
+| 99,999 % | 5,3 minute |
+
+::: {.notes}
+- **Priča:** Dostupnost je broj koji netko obeća; svaka devetka je deset puta manje dopuštenog ispada.
+
+- Primjer SLO-a: 99,9 % zahtjeva u danu dobije odgovor unutar 200 ms.
+
+- Google SRE: proračun pogrešaka (error budget) je ono što SLO dopušta da ne uspije; kad se potroši, zaustavljaju se nova izdanja.
+
+Izvori: [Kleppmann §2.4](https://www.cl.cam.ac.uk/teaching/2122/ConcDisSys/dist-sys-notes.pdf); [Google SRE, pogl. 4](https://sre.google/sre-book/service-level-objectives/); [pogl. 3](https://sre.google/sre-book/embracing-risk/).
+:::
+
+## Brz oporavak vrijedi koliko i rijedak kvar
+
+Portal ima **jedan kvar mjesečno** (30 dana = 43 200 minuta).
+
+| Vrijeme do oporavka | Nedostupno | Dostupnost |
+|:---|:---|:---|
+| 30 minuta (netko primijeti i ručno pokrene) | 30 min | 99,93 % |
+| 5 minuta (alarm i skripta) | 5 min | 99,99 % |
+| 1 minuta (automatsko otkrivanje i zamjena) | 1 min | 99,998 % |
+
+**Oporavak = otkrivanje + odluka + popravak.** Svaki dio možemo skratiti.
+
+::: {.notes}
+- **Priča:** Ne možemo spriječiti kvar, ali možemo skratiti koliko traje.
+
+- Izračun: 1 − 30/43 200 ≈ 99,93 %; 1 − 5/43 200 ≈ 99,99 %; 1 − 1/43 200 ≈ 99,998 %.
+
+- Veza s 07: ručna zamjena vođe traje minutama, automatska sekundama.
+:::
+
+## Detektor ispada {.visual-definitions}
+
+::: {.definition number="8.3"}
+**Detektor ispada** je postupak kojim čvor zaključuje je li drugi čvor u kvaru, obično preko **otkucaja** (heartbeat) i **isteka vremena**.
+:::
+
+![](assets/heartbeat.hr.svg){fig-alt="Radnik šalje otkucaj svake sekunde nadzoru. Jedan otkucaj kasni zbog mreže. Nakon 3 sekunde bez otkucaja nadzor sumnja da je radnik ispao, a zatim otkucaj stigne: radnik ipak radi." height=330px}
+
+::: {.notes}
+- **Priča:** Isti problem kao u 01: tišina ne razlikuje rušenje od spore mreže.
+
+- Savršen detektor (sumnja ako i samo ako je čvor pao) postoji samo u sinkronom sustavu; u djelomično sinkronom imamo „s vremenom savršen”: može privremeno griješiti, ali na kraju sumnja točno.
+
+- Zato posljedice lažne sumnje moraju biti sigurne: mandati i tokeni ograde iz 07.
+
+Izvori: [Kleppmann §2.4, slajdovi 40–41](https://www.cl.cam.ac.uk/teaching/2122/ConcDisSys/dist-sys-notes.pdf).
+:::
+
+## Što preživi rušenje? {.dense-table}
+
+| Gdje je podatak | Nakon rušenja procesa | Nakon gubitka stroja |
+|:---|:---|:---|
+| varijable u memoriji | **nestaje** | nestaje |
+| datoteka, upis bez `fsync` | može nestati | nestaje |
+| disk nakon `fsync` | ostaje | nestaje |
+| replike na većini čvorova (06, 07) | ostaje | ostaje |
+| vanjski učinci: e-pošta, plaćanje | **ostaje, ne može se poništiti** | ostaje |
+
+**Proces se vraća bez sjećanja; mora iz trajnog stanja zaključiti gdje je stao.**
+
+::: {.notes}
+- **Priča:** Model „ispad s oporavkom” iz 01: koje stanje čvor zadržava.
+
+- Operacijski sustav drži upise u memoriji i zapisuje ih kasnije; `fsync` traži da budu na disku prije povratka.
+
+- Vanjski učinci su najteži: e-pošta se ne može „odposlati natrag”.
+:::
+
+## Zapis unaprijed (WAL) {.visual-definitions}
+
+::: {.definition number="8.4"}
+**Zapis unaprijed (write-ahead log, WAL):** promjena se najprije zapiše u dnevnik na trajnu pohranu, a tek onda u podatkovne datoteke. Nakon rušenja sustav **ponavlja** dnevnik.
+:::
+
+![](assets/wal.hr.svg){fig-alt="Upis predaje: 1. zapis u dnevnik WAL i fsync, 2. potvrda klijentu tek nakon fsync-a, 3. podatkovne datoteke kasnije u pozadini. Ako se sustav sruši prije koraka 3, pri pokretanju ponavlja dnevnik (REDO)." height=320px}
+
+::: {.notes}
+- **Priča:** Baza rješava rušenje usred upisa za nas; isti dnevnik koristi replikacija iz 06.
+
+- PostgreSQL: promjene podatkovnih datoteka smiju se zapisati tek nakon što su zapisi WAL-a na trajnoj pohrani; nakon rušenja baza se obnavlja iz dnevnika (REDO).
+
+Izvori: [PostgreSQL, Write-Ahead Logging](https://www.postgresql.org/docs/current/wal-intro.html).
+:::
+
+## Rušenje usred obrade zahtjeva
+
+![](assets/crash-points.hr.svg){fig-alt="Tri koraka: 1. spremi predaju u bazu, 2. pošalji e-poštu, 3. odgovori portalu. Rušenje nakon koraka 1: predaja spremljena, e-pošta nikad; ako portal ponovi, druga predaja. Rušenje nakon koraka 2: predaja i e-pošta gotove; ako portal ponovi, druga e-pošta." height=380px}
+
+::: {.notes}
+- **Priča:** Baza je atomarna sama za sebe, ali zahtjev ima korake izvan nje.
+
+- Ključ idempotentnosti iz 03 rješava dvostruku predaju, ali ne i izgubljenu e-poštu nakon rušenja u točki 1.
+
+- Pitati: koji redoslijed koraka bi bio bolji? Ni jedan: uvijek ostaje točka između.
+:::
+
+## Transakcijski outbox {.visual-definitions}
+
+::: {.definition number="8.5"}
+**Transakcijski outbox:** poruku koju treba poslati spremamo u tablicu **outbox** u istoj transakciji s promjenom podataka. Zaseban **relej** čita outbox i šalje poruke.
+:::
+
+![](assets/outbox.hr.svg){fig-alt="Jedna transakcija u bazi: nova predaja u tablici predaje i zapis „pošalji potvrdu” u tablici outbox; ili oboje ili ništa. Relej čita outbox i šalje u red poruka ili e-poštu. Ako se relej sruši, nakon pokretanja šalje sve neoznačene zapise: barem jednom." height=330px}
+
+::: {.notes}
+- **Priča:** Ovo je odgovor B s glasanja: vanjski učinak pretvaramo u zapis u bazi.
+
+- Relej može poslati poruku više puta, pa potrošač mora biti idempotentan, npr. pamti ID-jeve obrađenih poruka.
+
+Izvori: [Richardson, Transactional outbox](https://microservices.io/patterns/data/transactional-outbox.html).
+:::
+
+## Radnik iz reda se sruši
+
+![](assets/queue-visibility.hr.svg){fig-alt="Radnik 1 primi poruku iz reda; poruka je skrivena, npr. 30 sekundi. Radnik 1 se sruši prije brisanja. Poruka postaje opet vidljiva, radnik 2 je prima i nakon obrade briše." height=380px}
+
+**Poruka se briše tek nakon obrade** → nijedna se ne gubi, neke se obrade dvaput.
+
+::: {.notes}
+- **Priča:** Redovi poruka rade po istom načelu: isporuka barem jednom, a potrošač idempotentan.
+
+- Amazon SQS: primljena poruka ostaje u redu, ali je skrivena za vrijeme vidljivosti (zadano 30 s); ako se ne obriše, opet postaje vidljiva.
+
+- Ako obrada traje dulje od vremena vidljivosti, poruku će uzeti i drugi radnik iako prvi nije pao.
+
+Izvori: [AWS, SQS visibility timeout](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-visibility-timeout.html).
+:::
+
+## Simulator: rušenje usred obrade
+
+```{=html}
+<div class="rc-widget"></div>
+<script src="assets/recovery.js"></script>
+```
+
+::: {.notes}
+- **Priča:** Mijenjamo redoslijed koraka, točku rušenja i ponašanje portala i brojimo predaje i e-poruke.
+
+- Spremi pa pošalji, rušenje nakon 1, bez ključa: 2 predaje, 1 e-pošta. S ključem: 1 predaja, 0 e-pošte.
+
+- Pošalji pa spremi, rušenje nakon 1, s ključem: 1 predaja, 2 e-pošte.
+
+- Outbox, rušenje nakon 1, s ključem: 1, 1, da. Uključiti rušenje releja: 2 e-pošte, zato idempotentan potrošač.
+:::
+
+## Vježba: plan oporavka {.exercise-slide .dense-table}
+
+| Situacija | Plan oporavka |
+|:---|:---|
+| Provjera plagijata traje 40 min; radnik se sruši u 35. minuti. | [**kontrolne točke:** spremati rezultat po datoteci i nastaviti od zadnje]{.fragment fragment-index=1} |
+| Radnik pošalje e-poštu i sruši se prije brisanja poruke iz reda. | [poruka se vrati: **idempotentan potrošač** (zapis „poslano” za ID poruke) ili ključ kod pružatelja]{.fragment fragment-index=2} |
+| Baza potvrdi upis, poslužitelj se sruši prije odgovora. | [portal ponavlja s **ključem**; ključ i predaja u istoj transakciji (03)]{.fragment fragment-index=3} |
+| Disk baze se pokvari. | [**replika** na drugom stroju (06) i zamjena vođe (07); sigurnosna kopija]{.fragment fragment-index=4} |
+
+::: {.notes}
+- **Priča:** Za svaku točku rušenja: što je trajno, što se ponavlja, kako prepoznati duplikat.
+
+- Rad u paru 3 minute, zatim redak po redak.
+
+- Drugi redak: između slanja i zapisa „poslano” uvijek ostaje mali prozor; zato e-pošta u praksi stiže barem jednom.
+:::
+
+## Ponovno pokretanje: provjere u Kubernetesu {.dense-table}
+
+| Provjera | Ako ne uspije |
+|:---|:---|
+| **liveness** (je li živ?) | kubelet **ponovno pokreće** kontejner |
+| **readiness** (je li spreman?) | ne šalje mu promet (uklanja ga iz usluge) |
+| **startup** (je li se pokrenuo?) | ostale provjere čekaju dok ne uspije |
+
+- Ponovno pokretanje rješava zaglavljen proces, ali **ne** lošu poruku koja ga uvijek ruši.
+- Readiness ovisan o bazi: kad baza padne, **sve** instance postanu nespremne odjednom.
+
+::: {.notes}
+- **Priča:** Automatsko otkrivanje i oporavak iz prethodnih slajdova, ugrađeno u platformu.
+
+- Česta preporuka iz prakse (ne iz citirane stranice): liveness ne provjerava vanjske ovisnosti, inače kvar baze ponovno pokreće sve instance.
+
+- Poruka koja uvijek ruši radnika (poison message) treba ograničen broj pokušaja i red za neisporučive poruke.
+
+Izvori: [Kubernetes, Liveness, Readiness, and Startup Probes](https://kubernetes.io/docs/concepts/configuration/liveness-readiness-startup-probes/).
+:::
+
+## Prekidač: kvar ne smije putovati {.visual-definitions}
+
+::: {.definition number="8.6"}
+**Prekidač (circuit breaker)** prati pozive prema usluzi; nakon previše grešaka **otvara se** i pozivi odmah vraćaju grešku ili zamjenski odgovor, bez čekanja usluge.
+:::
+
+![](assets/circuit-breaker.hr.svg){fig-alt="Tri stanja prekidača: zatvoren (pozivi prolaze), otvoren (odmah greška ili zamjena) i poluotvoren (jedan probni poziv). Previše grešaka otvara ga, nakon pauze postaje poluotvoren, uspješna proba ga zatvara, a neuspješna opet otvara." height=320px}
+
+::: {.notes}
+- **Priča:** Spora usluga je gora od mrtve: drži radnike zauzete dok ne istekne vrijeme.
+
+- Zamjenski odgovor za portal: predaja primljena, provjera plagijata kasnije (iz reda).
+
+- Srodno: pregrade (bulkhead), tj. odvojeni bazeni radnika po ovisnosti; odbacivanje opterećenja (01, 03).
+
+Izvori: [Fowler, CircuitBreaker](https://martinfowler.com/bliki/CircuitBreaker.html).
+:::
+
+## Simulator: prekidač
+
+```{=html}
+<div class="cb-widget"></div>
+<script src="assets/breaker.js"></script>
+```
+
+::: {.notes}
+- **Priča:** Provjera plagijata ne odgovara 25 sekundi; gledamo što se događa s predajama.
+
+- Bez prekidača: radnici čekaju 3 s, ostaju zauzeti i portal odbija i predaje koje ne trebaju provjeru odmah.
+
+- S prekidačem: nakon nekoliko isteka predaje se primaju uz „provjera kasnije”; probni pozivi svakih nekoliko sekundi.
+
+- Kraća pauza: brže zatvaranje nakon oporavka, ali više probnih poziva na uslugu koja još ne radi.
+:::
+
+## Natrag na početak: točno jedna potvrda?
+
+| Odgovor | Što se dogodi |
+|:---|:---|
+| **A** Poslati sve iz zadnjeg sata | duplikati za predaje koje su već dobile potvrdu; gubitak ako rušenje traje dulje od sata |
+| **B** Zapis „pošalji” u istoj transakciji | **ovo:** potvrda se ne gubi; duplikat samo ako se relej sruši, a potrošač ga prepozna |
+| **C** Prvo e-pošta | potvrda za predaju koja možda nije spremljena |
+
+**Vanjski učinak pretvaramo u zapis u bazi, a šaljemo barem jednom uz idempotentnog primatelja.**
+
+::: {.notes}
+- **Priča:** Zatvaramo uvodno pitanje: outbox + idempotentnost.
+
+- Vratiti se na argumente iz glasanja.
+:::
+
+## 🔥 Kako napraviti loš oporavak
+
+- Stanje obrade samo u memoriji: „znam dokle sam stigao”.
+- E-pošta ili plaćanje usred transakcije koja se može poništiti.
+- Poruka se briše iz reda **prije** obrade.
+- Liveness provjera koja zove bazu.
+- Beskonačno ponavljanje poruke koja uvijek ruši radnika.
+- Oporavak koji **nikad nije isproban**: Netflixov Chaos Monkey namjerno gasi instance u produkciji.
+
+::: {.notes}
+- **Priča:** Suprotan primjer: kako svaki današnji alat upotrijebiti krivo.
+
+- Chaos Monkey nasumično gasi virtualne strojeve i kontejnere u produkcijskom okruženju.
+
+Izvori: [Netflix, Chaos Monkey](https://github.com/Netflix/chaosmonkey).
+:::
+
+## Sažetak
+
+- **Kvar** dijela ne smije postati **ispad** sustava; dostupnost raste i bržim oporavkom.
+- **Detektor ispada** može pogriješiti; posljedice lažne sumnje moraju biti sigurne.
+- **Trajno** je samo ono što je na disku (fsync, WAL) ili na većini replika.
+- Rušenje usred zahtjeva: **ključ idempotentnosti, outbox, potrošač barem jednom**.
+- **Prekidač** i ponovno pokretanje zaustavljaju širenje kvara.
+
+::: {.notes}
+- **Priča:** Pet ideja za plan oporavka.
+
+- Pitati jednog studenta da u jednoj rečenici kaže što radi outbox.
+:::
+
+## Osmislite sljedeći korak: dvije usluge, jedna prijava {.exercise-slide}
+
+Prijava teme projekta: usluga **Teme** rezervira temu, a usluga **Timovi** upisuje tim. Svaka ima **svoju bazu**.
+
+1. Teme rezervira temu, a Timovi odbije upis. Što s rezervacijom?
+2. Možemo li obje promjene napraviti „ili obje, ili nijedna”?
+3. Što ako se koordinator sruši između dva koraka?
+
+::: {.notes}
+- **Priča:** Outbox čuva jedan učinak uz jednu bazu; dvije baze traže transakcije preko usluga, predavanje 09.
+
+- Obranjivi odgovori: dvofazna potvrda; saga s kompenzacijom (otkaži rezervaciju); zapis stanja koordinatora.
+:::
+
+## Za vaš projekt: plan oporavka {.use-case-slide}
+
+U **prijavi projekta** pokažite:
+
+- koji zahtjev ima **više koraka** i jedan izvan baze;
+- što se događa ako se proces **sruši** između koraka i kako se nastavlja;
+- kako sustav **otkriva** kvar i tko pokreće oporavak.
+
+::: {.notes}
+- **Priča:** Povezujemo plan oporavka s prijavom projekta.
+
+- Najčešće je dovoljno: ključ idempotentnosti, outbox ili red s idempotentnim potrošačem, provjere u platformi.
+:::

@@ -1,0 +1,170 @@
+[
+  {
+    "slide": 1,
+    "title": "Raspodijeljene transakcije i tijekovi rada",
+    "start": 0,
+    "end": 0.5,
+    "minutes": 0.5
+  },
+  {
+    "slide": 2,
+    "title": "Evidencija prisutnosti (zajednički slajd)",
+    "start": 0.5,
+    "end": 1.0,
+    "minutes": 0.5
+  },
+  {
+    "slide": 3,
+    "title": "Zadatak: dvije usluge, jedna prijava",
+    "start": 1.0,
+    "end": 4.0,
+    "minutes": 3
+  },
+  {
+    "slide": 4,
+    "title": "Rezervirano, a tima nema",
+    "start": 4.0,
+    "end": 6.0,
+    "minutes": 2
+  },
+  {
+    "slide": 5,
+    "title": "Što trebamo znati da bismo odlučili?",
+    "start": 6.0,
+    "end": 7.0,
+    "minutes": 1
+  },
+  {
+    "slide": 6,
+    "title": "Pravilo preko dviju usluga",
+    "start": 7.0,
+    "end": 10.0,
+    "minutes": 3
+  },
+  {
+    "slide": 7,
+    "title": "Atomarna potvrda",
+    "start": 10.0,
+    "end": 13.0,
+    "minutes": 3
+  },
+  {
+    "slide": 8,
+    "title": "Atomarna potvrda nije konsenzus",
+    "start": 13.0,
+    "end": 15.5,
+    "minutes": 2.5
+  },
+  {
+    "slide": 9,
+    "title": "Dvofazna potvrda (2PC)",
+    "start": 15.5,
+    "end": 19.5,
+    "minutes": 4
+  },
+  {
+    "slide": 10,
+    "title": "Koordinator se sruši",
+    "start": 19.5,
+    "end": 22.5,
+    "minutes": 3
+  },
+  {
+    "slide": 11,
+    "title": "2PC u PostgreSQL-u",
+    "start": 22.5,
+    "end": 25.5,
+    "minutes": 3
+  },
+  {
+    "slide": 12,
+    "title": "Simulator: dvofazna potvrda",
+    "start": 25.5,
+    "end": 29.5,
+    "minutes": 4
+  },
+  {
+    "slide": 13,
+    "title": "Saga",
+    "start": 29.5,
+    "end": 33.0,
+    "minutes": 3.5
+  },
+  {
+    "slide": 14,
+    "title": "Kompenzacija nije poništenje",
+    "start": 33.0,
+    "end": 35.5,
+    "minutes": 2.5
+  },
+  {
+    "slide": 15,
+    "title": "Koreografija i orkestracija",
+    "start": 35.5,
+    "end": 38.5,
+    "minutes": 3
+  },
+  {
+    "slide": 16,
+    "title": "Saga nema izolaciju",
+    "start": 38.5,
+    "end": 41.5,
+    "minutes": 3
+  },
+  {
+    "slide": 17,
+    "title": "Simulator: saga",
+    "start": 41.5,
+    "end": 45.5,
+    "minutes": 4
+  },
+  {
+    "slide": 18,
+    "title": "Vježba: 2PC, saga ili jedna baza?",
+    "start": 45.5,
+    "end": 50.0,
+    "minutes": 4.5
+  },
+  {
+    "slide": 19,
+    "title": "Tijek rada mora preživjeti rušenje",
+    "start": 50.0,
+    "end": 52.0,
+    "minutes": 2
+  },
+  {
+    "slide": 20,
+    "title": "Natrag na početak: rezervirano, a tima nema",
+    "start": 52.0,
+    "end": 54.0,
+    "minutes": 2
+  },
+  {
+    "slide": 21,
+    "title": "🔥 Kako napraviti lošu raspodijeljenu transakciju",
+    "start": 54.0,
+    "end": 55.0,
+    "minutes": 1
+  },
+  {
+    "slide": 22,
+    "title": "Sažetak",
+    "start": 55.0,
+    "end": 56.5,
+    "minutes": 1.5
+  },
+  {
+    "slide": 23,
+    "title": "Osmislite sljedeći korak: obavijesti svima",
+    "start": 56.5,
+    "end": 59.0,
+    "minutes": 2.5
+  },
+  {
+    "slide": 24,
+    "title": "Za vaš projekt: radnja preko usluga",
+    "start": 59.0,
+    "end": 60.0,
+    "minutes": 1
+  }
+]

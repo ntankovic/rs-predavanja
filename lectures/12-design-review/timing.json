@@ -1,0 +1,163 @@
+[
+  {
+    "slide": 1,
+    "title": "Sigurnost, praćenje i pregled dizajna",
+    "start": 0,
+    "end": 0.5,
+    "minutes": 0.5
+  },
+  {
+    "slide": 2,
+    "title": "Evidencija prisutnosti (zajednički slajd)",
+    "start": 0.5,
+    "end": 1.0,
+    "minutes": 0.5
+  },
+  {
+    "slide": 3,
+    "title": "Zadatak: tko smije i kako znamo?",
+    "start": 1.0,
+    "end": 3.5,
+    "minutes": 2.5
+  },
+  {
+    "slide": 4,
+    "title": "Tuđa predaja",
+    "start": 3.5,
+    "end": 5.5,
+    "minutes": 2
+  },
+  {
+    "slide": 5,
+    "title": "Što trebamo znati da bismo odlučili?",
+    "start": 5.5,
+    "end": 6.5,
+    "minutes": 1
+  },
+  {
+    "slide": 6,
+    "title": "Tko je, a što smije",
+    "start": 6.5,
+    "end": 10.0,
+    "minutes": 3.5
+  },
+  {
+    "slide": 7,
+    "title": "Token putuje sa zahtjevom",
+    "start": 10.0,
+    "end": 13.0,
+    "minutes": 3
+  },
+  {
+    "slide": 8,
+    "title": "Provjera ovlasti nad objektom",
+    "start": 13.0,
+    "end": 16.0,
+    "minutes": 3
+  },
+  {
+    "slide": 9,
+    "title": "Između usluga",
+    "start": 16.0,
+    "end": 18.5,
+    "minutes": 2.5
+  },
+  {
+    "slide": 10,
+    "title": "Simulator: tko smije?",
+    "start": 18.5,
+    "end": 22.5,
+    "minutes": 4
+  },
+  {
+    "slide": 11,
+    "title": "Tri izvora dokaza",
+    "start": 22.5,
+    "end": 25.5,
+    "minutes": 3
+  },
+  {
+    "slide": 12,
+    "title": "Četiri zlatna signala",
+    "start": 25.5,
+    "end": 28.0,
+    "minutes": 2.5
+  },
+  {
+    "slide": 13,
+    "title": "Trag zahtjeva",
+    "start": 28.0,
+    "end": 31.5,
+    "minutes": 3.5
+  },
+  {
+    "slide": 14,
+    "title": "Simulator: trag zahtjeva",
+    "start": 31.5,
+    "end": 35.5,
+    "minutes": 4
+  },
+  {
+    "slide": 15,
+    "title": "Kako obraniti dizajn",
+    "start": 35.5,
+    "end": 39.0,
+    "minutes": 3.5
+  },
+  {
+    "slide": 16,
+    "title": "Primjer: predaja do roka",
+    "start": 39.0,
+    "end": 42.5,
+    "minutes": 3.5
+  },
+  {
+    "slide": 17,
+    "title": "Vježba: pregled dizajna u paru",
+    "start": 42.5,
+    "end": 48.0,
+    "minutes": 5.5
+  },
+  {
+    "slide": 18,
+    "title": "Kolegij u jednoj tablici",
+    "start": 48.0,
+    "end": 51.0,
+    "minutes": 3
+  },
+  {
+    "slide": 19,
+    "title": "Natrag na početak: tuđa predaja",
+    "start": 51.0,
+    "end": 53.0,
+    "minutes": 2
+  },
+  {
+    "slide": 20,
+    "title": "🔥 Kako napraviti nesiguran i neproziran sustav",
+    "start": 53.0,
+    "end": 54.0,
+    "minutes": 1
+  },
+  {
+    "slide": 21,
+    "title": "Sažetak",
+    "start": 54.0,
+    "end": 55.5,
+    "minutes": 1.5
+  },
+  {
+    "slide": 22,
+    "title": "Za obranu projekta",
+    "start": 55.5,
+    "end": 59.0,
+    "minutes": 3.5
+  },
+  {
+    "slide": 23,
+    "title": "Za vaš projekt: sigurnost i dokazi",
+    "start": 59.0,
+    "end": 60.0,
+    "minutes": 1
+  }
+]

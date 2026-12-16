@@ -1,0 +1,365 @@
+---
+title: "Particioniranje i skaliranje"
+version: "1.1"
+subtitle: "Raspodijeljeni sustavi · Predavanje 11"
+author: "izv. prof. dr. sc. Nikola Tanković"
+institute: "Fakultet informatike Sveučilišta Jurja Dobrile u Puli"
+title-slide-attributes:
+  data-notes: |
+    - Pozdrav. Danas: kad podaci i promet ne stanu na jedan čvor, kako ih podijeliti.
+    - Najprije zadatak s kraja prošlog predavanja.
+format:
+  revealjs:
+    css:
+      - assets/lecture.css
+      - assets/lecture.hr.css
+    transition: none
+    center: false
+    width: 1120
+    height: 700
+---
+
+## Zadatak: 50 000 studenata {.exercise-slide .dense-table}
+
+Portal preuzima predaje za cijelo sveučilište; rokovi su u isto vrijeme.
+
+| Pitanje | Odgovor |
+|:---|:---|
+| Po kojem ključu podijeliti predaje? | [Po ključu koji ima **mnogo vrijednosti** s ravnomjernim prometom.]{.fragment fragment-index=1} |
+| Jedan kolegij ima 3000 studenata, ostali po 30? | [Ključ „kolegij” stavlja 3000 upisa na **jedan** čvor.]{.fragment fragment-index=2} |
+| Dodamo čvor: koliko se podataka seli? | [Ovisi o načinu raspodjele: od **gotovo svega** do samo potrebnog dijela.]{.fragment fragment-index=3} |
+
+[**Danas:** particije, ključ, vruće točke i preraspodjela.]{.fragment fragment-index=4}
+
+::: {.notes}
+- **Priča:** Zatvaramo izazov iz 10; ključ particije iz Kafke sada primjenjujemo na bazu.
+
+- Pitati dvoje-troje studenata prije otkrivanja.
+:::
+
+## Jedan čvor na 100 % {.example-slide}
+
+Predaje su podijeljene na 4 čvora po ključu **kolegij**. U roku za Programiranje (3000 studenata) jedan čvor je na 100 %, ostali gotovo miruju.
+
+**Što napraviti?**
+
+::: {.answer-chips}
+[**A** Dodati čvorove: 8 umjesto 4]{.answer-chip .answer-a}
+[**B** Ključ = student]{.answer-chip .answer-b}
+[**C** Ključ = kolegij + sufiks 0–9]{.answer-chip .answer-c}
+:::
+
+::: {.vote-explain}
+- **A:** više čvorova, isti ključ.
+- **B:** svaka predaja ide prema studentu.
+- **C:** jedan kolegij razbijen na deset ključeva.
+:::
+
+::: {.notes}
+- **Priča:** Ovo je ishod predavanja: prepoznati kako ključ particije stvara vruću točku.
+
+- Glasanje 30 s; po jedan student brani svaki odgovor. Ne otkrivati odgovor.
+:::
+
+## Što trebamo znati da bismo odlučili?
+
+- Što je **particija** i kako se slaže s **replikacijom** (06)?
+- **Raspon** ili **raspršivanje**: kamo ide koji ključ?
+- Kako ključ stvara **vruću particiju**?
+- Što se seli kad **dodamo čvor**?
+- Gdje pomaže **predmemorija** i kamo se seli **usko grlo**?
+
+::: {.notes}
+- **Priča:** Pet pitanja čine plan predavanja.
+:::
+
+## Particioniranje {.visual-definitions}
+
+::: {.definition number="11.1"}
+**Particioniranje (sharding)** dijeli podatke na dijelove, **particije**, tako da je svaki zapis u točno jednoj particiji, a particije su na različitim čvorovima. **Ključ particije** određuje kamo zapis ide.
+:::
+
+![](assets/partition-replication.hr.svg){fig-alt="Tri čvora, A, B i C; svaki vodi jednu particiju (P0, P1, P2) i čuva sljedbenike druge dvije. Particioniranje dijeli podatke, replikacija čuva kopije." height=330px}
+
+::: {.notes}
+- **Priča:** Replikacija (06) daje kopije istih podataka; particioniranje dijeli različite podatke. Treba nam oboje.
+
+- Horizontalno skaliranje iz 01: više računala dijeli posao. Particije su način da podijele i podatke, ne samo zahtjeve.
+
+- Ne miješati s mrežnom particijom (06, 07): isti hrvatski izraz, drugo značenje.
+:::
+
+## Po rasponu ili raspršivanjem
+
+![](assets/range-hash.hr.svg){fig-alt="Lijevo: po rasponu prezimena A–F na čvor A, G–M na B, N–Ž na C; brzo za raspon, ali ključ po vremenu šalje nove upise na zadnji čvor. Desno: hash ključa mod 3 šalje susjedne studente na različite čvorove; ravnomjerno, ali upit po rasponu ide svima." height=440px}
+
+::: {.notes}
+- **Priča:** Dva osnovna načina; svaki je dobar za drugu vrstu upita.
+
+- PostgreSQL nudi oba (i treći, po popisu): raspon po stupcu ključa, ili raspršivanje modulom i ostatkom.
+
+Izvori: [PostgreSQL, Table Partitioning](https://www.postgresql.org/docs/current/ddl-partitioning.html).
+:::
+
+## Raspon ili raspršivanje? {.dense-table}
+
+| | Po rasponu | Raspršivanjem |
+|:---|:---|:---|
+| Upit „od … do …” | jedna ili nekoliko particija | **sve** particije |
+| Opterećenje | ovisi o ključu; vrijeme → zadnja particija | ravnomjerno, ako ima mnogo ključeva |
+| Primjer | arhiva predaja po semestru | predaje po studentu |
+| Ključ s malo vrijednosti | **vruća** particija | **vruća** particija |
+
+**Raspršivanje ne spašava ključ koji ima malo vrijednosti.**
+
+::: {.notes}
+- **Priča:** Zadnji redak vodi na vruće particije.
+
+- Raspon po vremenu: svi današnji upisi idu u istu particiju.
+:::
+
+## Vruća particija {.visual-definitions}
+
+::: {.definition number="11.2"}
+**Vruća particija (hotspot)** dobiva mnogo više prometa od ostalih, jer na njoj završava ključ ili raspon s neravnomjerno velikim prometom. Njen čvor postaje usko grlo cijelog sustava.
+:::
+
+![](assets/hotspot.hr.svg){fig-alt="Ključ kolegij: čvor B na 100 % zbog Programiranja s 3000 predaja, ostali čvorovi gotovo prazni. Ključ student: sva četiri čvora jednako opterećena." height=330px}
+
+::: {.notes}
+- **Priča:** Ovo je ishod predavanja. Odgovor A ne pomaže: kolegij Programiranje je jedan ključ, pa je na jednom čvoru i kod 8 čvorova.
+
+- DynamoDB: particija je dizajnirana za najviše 3000 jedinica čitanja i 1000 jedinica pisanja u sekundi; ključ koji ne raspoređuje zahtjeve stvara vruće particije koje se usporavaju (throttling).
+
+Izvori: [AWS, DynamoDB partition key design](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/bp-partition-key-design.html); [Uniform load](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/bp-partition-key-uniform-load.html).
+:::
+
+## Simulator: ključ particije
+
+```{=html}
+<div class="hk-widget"></div>
+<script src="assets/hotkey.js"></script>
+```
+
+::: {.notes}
+- **Priča:** Mijenjamo ključ i broj čvorova i gledamo najopterećeniji čvor i čitanje.
+
+- Kolegij, 4 čvora: jedan čvor ima preko 3000 upisa, više od 2000 čeka. 8 čvorova: jednako loše.
+
+- Student: ravnomjerno, nitko ne čeka, ali „sve predaje Programiranja” čita sa svih čvorova.
+
+- Kolegij + sufiks: nitko ne čeka, čitanje skuplja deset ključeva; deset sufiksa na četiri čvora nije posve ravnomjerno.
+:::
+
+## Razbijanje vrućeg ključa
+
+- Ključu dodamo **sufiks**: `Programiranje#0` … `Programiranje#9`.
+- Upisi se šire na do deset particija.
+- Cijena: čitanje „svih predaja kolegija” pita **svih deset** ključeva i spaja rezultate.
+- Sufiks samo za **poznate** vruće ključeve; ostali ostaju kakvi jesu.
+
+::: {.notes}
+- **Priča:** Ovo je odgovor C s glasanja.
+
+- DynamoDB to zove dijeljenje pisanja (write sharding): slučajan ili izračunat sufiks; za čitanje svih stavki treba upit za sve sufikse.
+
+Izvori: [AWS, DynamoDB write sharding](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/bp-partition-key-sharding.html).
+:::
+
+## Upiti preko particija
+
+- Upit po **ključu particije**: jedan čvor.
+- Upit po drugom polju („sve predaje s ocjenom 5”): pita **sve** particije i spaja odgovore.
+- Najsporija particija određuje vrijeme odgovora (repna latencija, 01).
+- Ključ biramo prema **najčešćem** upitu, ne prema tome što je zgodno za model.
+
+::: {.notes}
+- **Priča:** Particioniranje ubrzava upite po ključu i usporava sve ostale.
+
+- Povezati s 01: kad odgovor čeka mnogo čvorova, raste vjerojatnost da je jedan od njih spor.
+:::
+
+## Dodajemo čvor
+
+![](assets/mod-vs-ring.hr.svg){fig-alt="Lijevo: hash mod 3 prema hash mod 4; 6 od 8 ključeva mijenja čvor. Desno: prsten s čvorovima A, B, C; novi čvor D preuzima samo luk između B i D." height=440px}
+
+::: {.notes}
+- **Priča:** S hash mod N skoro svi podaci putuju kad se N promijeni.
+
+- Cassandra: u naivnoj shemi dodavanje jednog čvora može poništiti gotovo sva preslikavanja; konzistentno raspršivanje seli samo mali dio ključeva.
+
+Izvori: [Apache Cassandra, Dynamo architecture](https://cassandra.apache.org/doc/latest/cassandra/architecture/dynamo.html).
+:::
+
+## Konzistentno raspršivanje {.visual-definitions}
+
+::: {.definition number="11.3"}
+**Konzistentno raspršivanje** postavlja čvorove i ključeve na isti prsten vrijednosti raspršivanja; ključ pripada prvom čvoru u smjeru kazaljke. Novi čvor preuzima samo susjedni luk.
+:::
+
+- S jednom oznakom po čvoru lukovi su **neujednačeni**.
+- **Virtualni čvorovi:** svaki čvor ima mnogo oznaka na prstenu, pa se opterećenje izjednačava.
+- Novi čvor preuzima po malo od **svih** ostalih.
+
+::: {.notes}
+- **Priča:** Rješenje za preraspodjelu koje koriste Cassandra i Dynamo.
+
+- Cassandra: virtualni čvorovi dodjeljuju više oznaka (tokena) svakom fizičkom čvoru; neujednačeni rasponi znače neujednačeno opterećenje.
+
+Izvori: [Apache Cassandra, Dynamo architecture](https://cassandra.apache.org/doc/latest/cassandra/architecture/dynamo.html).
+:::
+
+## Fiksni broj particija
+
+- **Redis Cluster:** 16 384 utora; `utor = CRC16(ključ) mod 16384`.
+- Utori se dijele čvorovima; preraspodjela **seli utore**, a ne mijenja formulu.
+- Oznaka `{tim7}.clanovi` i `{tim7}.predaje`: isti utor, pa ih jedna naredba može čitati zajedno.
+- **Kafka:** dodavanje particija ne seli stare događaje; ključ odsad može ići u drugu particiju i poredak po ključu se ruši (10).
+
+::: {.notes}
+- **Priča:** Drugi način: mnogo više particija nego čvorova, pa se sele cijele particije.
+
+- Redis: prostor ključeva podijeljen je na 16384 utora; oznake u vitičastim zagradama stavljaju ključeve u isti utor.
+
+- Kafka: dodavanje particija ne mijenja raspodjelu postojećih podataka, pa može smetati potrošačima koji se oslanjaju na particiju; Kafka podatke sama ne preraspodjeljuje.
+
+Izvori: [Redis cluster specification](https://redis.io/docs/latest/operate/oss_and_stack/reference/cluster-spec/); [Kafka, Basic operations](https://kafka.apache.org/39/operations/basic-kafka-operations/).
+:::
+
+## Simulator: dodajemo čvor
+
+```{=html}
+<div class="rb-widget"></div>
+<script src="assets/rebalance.js"></script>
+```
+
+::: {.notes}
+- **Priča:** Dodajemo i uklanjamo čvorove i brojimo koliko se ključeva seli.
+
+- mod N, 3 → 4: seli se oko 470 od 600 ključeva, a dovoljno bi bilo 150.
+
+- Prsten s jednom oznakom: seli se malo (novi čvor može dobiti i premalo), a čvorovi su neujednačeni (najveći i do 3× prosjeka).
+
+- Prsten s 32 virtualna čvora: seli se blizu minimuma, a čvorovi su podjednaki.
+:::
+
+## Predmemorija {.visual-definitions}
+
+::: {.definition number="11.4"}
+**Predmemorija uz aplikaciju (cache-aside):** aplikacija najprije traži podatak u predmemoriji; kod **promašaja** čita bazu i spremi rezultat. Kod promjene upiše bazu i **obriše** zapis iz predmemorije.
+:::
+
+![](assets/cache-aside.hr.svg){fig-alt="Portal traži u predmemoriji; kod promašaja čita bazu i sprema rezultat u predmemoriju. Promjena: upiši u bazu, zatim obriši iz predmemorije; između ta dva koraka netko čita staru vrijednost." height=320px}
+
+::: {.notes}
+- **Priča:** Predmemorija iz 04 (DNS, TTL), sada ispred baze: rasterećuje vruće čitanje.
+
+- Microsoft: obrazac ne jamči konzistentnost između baze i predmemorije; istek (TTL) ograničava zastarjelost.
+
+- Predmemorija pomaže vrućem **čitanju**, a vrućem pisanju (rok) ne.
+
+Izvori: [Microsoft, Cache-Aside pattern](https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside).
+:::
+
+## Usko grlo se seli
+
+- Podijelimo bazu → usko grlo postaje **predmemorija** ili mreža.
+- Dodamo radnike → usko grlo postaje **jedan brojač** (02) ili vođa (07).
+- Dodamo particije → usko grlo postaje **jedan vrući ključ**.
+- Zato prvo **mjerimo**: kašnjenje i iskorištenost po čvoru, ne prosjek.
+
+::: {.notes}
+- **Priča:** Skaliranje je niz koraka; nakon svakog treba izmjeriti gdje se sada čeka.
+
+- Prosjek skriva vruću particiju: prosjek četiri čvora iz simulatora je ispod kapaciteta, a jedan je na 300 %.
+
+- Mjerenje i praćenje detaljno u 12.
+:::
+
+## Vježba: odaberi ključ {.exercise-slide .dense-table}
+
+| Podaci i najčešći upit | Ključ particije |
+|:---|:---|
+| Predaje; „moje predaje” (student) | [**student**: upit na jednom čvoru, upisi ravnomjerni]{.fragment fragment-index=1} |
+| Zapisi pristupa (log); „zadnji sat” | [**vrijeme** daje vruću zadnju particiju; vrijeme + izvor ili raspršeni dio]{.fragment fragment-index=2} |
+| Glasovi u anketi; jedna anketa ima 10 000 glasova u minuti | [**anketa + sufiks**; zbroj čita sve sufikse]{.fragment fragment-index=3} |
+| Članovi tima i predaje tima zajedno | [**tim** (ili oznaka `{tim}` u Redisu): sve na jednom mjestu]{.fragment fragment-index=4} |
+
+::: {.notes}
+- **Priča:** Biramo ključ prema najčešćem upitu i prema tome ima li ključ vruće vrijednosti.
+
+- Rad u paru 3 minute, zatim redak po redak.
+:::
+
+## Natrag na početak: jedan čvor na 100 %
+
+| Odgovor | Što se događa |
+|:---|:---|
+| **A** 8 čvorova | ne pomaže: ključ „Programiranje” je i dalje na **jednom** čvoru |
+| **B** Ključ = student | upisi ravnomjerni; „sve predaje kolegija” pita sve čvorove |
+| **C** Kolegij + sufiks | upisi na deset ključeva; čitanje kolegija spaja deset odgovora |
+
+**Za portal:** B, ili C ako se predaje najčešće čitaju po kolegiju.
+
+::: {.notes}
+- **Priča:** Zatvaramo uvodno pitanje: vruća točka je svojstvo ključa, ne broja čvorova.
+
+- Vratiti se na argumente iz glasanja.
+:::
+
+## 🔥 Kako napraviti loše particioniranje
+
+- Ključ s malo vrijednosti: kolegij, država, „aktivan/neaktivan”.
+- Vrijeme kao jedini ključ particije za upise.
+- `hash mod N` pa dodati čvor usred semestra.
+- Mjeriti samo **prosječno** opterećenje.
+- Predmemorija bez isteka i bez brisanja kod promjene.
+- Particionirati prije nego što jedan čvor stvarno ne stane.
+
+::: {.notes}
+- **Priča:** Suprotan primjer: kako današnje alate upotrijebiti krivo.
+
+- Zadnja stavka: particioniranje ima cijenu (upiti preko particija, transakcije iz 09); prvo vertikalno skaliranje, indeksi i predmemorija.
+:::
+
+## Sažetak
+
+- **Particije** dijele podatke, **replike** ih kopiraju; koristimo oboje.
+- **Raspon** čuva redoslijed ključeva, **raspršivanje** ravnomjerno širi.
+- Ključ s malo vrijednosti ili neravnomjernim prometom stvara **vruću particiju**.
+- **Konzistentno raspršivanje** i fiksne particije sele malo podataka kad se dodaje čvor.
+- **Predmemorija** rasterećuje čitanje; usko grlo se seli, pa mjerimo.
+
+::: {.notes}
+- **Priča:** Pet ideja za sustav koji raste.
+
+- Pitati jednog studenta kako bi prepoznao vruću particiju u svom projektu.
+:::
+
+## Osmislite sljedeći korak: tko smije i kako znamo? {.exercise-slide}
+
+Portal sada ima 12 usluga na 30 čvorova. Student javlja: „Moja predaja je nestala.”
+
+1. Kako usluga Predaje zna **tko** šalje zahtjev i **smije** li?
+2. Kako pratimo jedan zahtjev kroz 5 usluga?
+3. Kojim **brojkama** dokazujemo da sustav radi kako smo obećali?
+
+::: {.notes}
+- **Priča:** Sigurnost, praćenje i pregled dizajna, predavanje 12.
+
+- Obranjivi odgovori: token s identitetom i ovlastima; ID zahtjeva koji putuje kroz usluge (trag); metrike kašnjenja i grešaka po usluzi.
+:::
+
+## Za vaš projekt: particije {.use-case-slide}
+
+U **prijavi projekta** pokažite:
+
+- treba li vam particioniranje uopće (koliko podataka i prometa);
+- ako treba: **ključ** i **najčešći upit**;
+- koja vrijednost ključa može postati **vruća** i što tada.
+
+::: {.notes}
+- **Priča:** Povezujemo particioniranje s prijavom projekta.
+
+- Najčešće dovoljno: jedna baza s replikom i predmemorijom; particije samo s procjenom prometa.
+:::

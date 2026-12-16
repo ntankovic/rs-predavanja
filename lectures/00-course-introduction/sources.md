@@ -86,7 +86,7 @@ All assets retrieved via `just download-image`. Accessed 2026-09-17. Originals r
 
 2026-09-18 — Lecturer replaced the E-Učenje URL with https://moodle.srce.hr/. Applied to Croatian and English slides; supersedes the previously confirmed e-ucenje.unipu.hr URL.
 
-2026-10-12 — Visuals adapted from the Web Applications lecture 00 (`FIPU-WA/wa-predavanja-v2/lectures/00-course-introduction`) at the lecturer's request:
+2026-10-12 — Visuals adapted from the Web Applications lecture 00 (`nastava/wa/lectures/00-course-introduction`) at the lecturer's request:
 - Calendar, academic-year, commit-history and step diagrams were redrawn from that deck's `build_orientation_visuals.py` and `build_wa_diagrams.py`, with distributed-systems labels. Commit names, dates and hashes are fictional.
 - Annual leave (20 Jul–25 Aug), the 30 Sep academic-year end, the rule for an undefended project (re-register and build a new individual project, approved by the lecturer), the live code change and commit checks: the lecturer confirmed on 2026-10-12 that the WA rules also apply to this course.
 - Technology icons (Python, asyncio, FastAPI, Docker) are original simplified identifiers in the style of the familiar marks. They are not downloaded official logos, and the trademarks belong to their owners.

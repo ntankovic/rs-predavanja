@@ -1,0 +1,358 @@
+---
+title: "Sigurnost, praćenje i pregled dizajna"
+version: "1.1"
+subtitle: "Raspodijeljeni sustavi · Predavanje 12"
+author: "izv. prof. dr. sc. Nikola Tanković"
+institute: "Fakultet informatike Sveučilišta Jurja Dobrile u Puli"
+title-slide-attributes:
+  data-notes: |
+    - Pozdrav. Zadnje predavanje: tko smije, kako znamo što se dogodilo i kako obraniti dizajn.
+    - Najprije zadatak s kraja prošlog predavanja.
+format:
+  revealjs:
+    css:
+      - assets/lecture.css
+      - assets/lecture.hr.css
+    transition: none
+    center: false
+    width: 1120
+    height: 700
+---
+
+## Zadatak: tko smije i kako znamo? {.exercise-slide .dense-table}
+
+Portal ima 12 usluga na 30 čvorova. Student javlja: „Moja predaja je nestala.”
+
+| Pitanje | Odgovor |
+|:---|:---|
+| Kako Predaje zna tko šalje zahtjev i smije li? | [**Token** s identitetom; ovlast nad predajom provjerava **Predaje**.]{.fragment fragment-index=1} |
+| Kako pratiti jedan zahtjev kroz 5 usluga? | [**Trag**: isti ID zahtjeva putuje kroz sve usluge.]{.fragment fragment-index=2} |
+| Kojim brojkama dokazujemo da sustav radi? | [**Metrike** vezane uz obećanje (SLO iz 08) i uz invarijante.]{.fragment fragment-index=3} |
+
+[**Danas:** sigurnost, praćenje i kako obraniti dizajn.]{.fragment fragment-index=4}
+
+::: {.notes}
+- **Priča:** Zatvaramo izazov iz 11; zadnje predavanje povezuje sve prethodne.
+
+- Pitati dvoje-troje studenata prije otkrivanja.
+:::
+
+## Tuđa predaja {.example-slide}
+
+Student 1042 promijeni adresu `/predaje/7731` u `/predaje/7732` i dobije **tuđu** predaju. Ulaz (gateway) je provjerio njegov token; Predaje vjeruje svakom zahtjevu iz interne mreže.
+
+**Kako to popraviti?**
+
+::: {.answer-chips}
+[**A** Vatrozid: Predaje dostupne samo iz interne mreže]{.answer-chip .answer-a}
+[**B** Predaje provjerava vlasnika svake predaje]{.answer-chip .answer-b}
+[**C** Strožu provjeru tokena na ulazu]{.answer-chip .answer-c}
+:::
+
+::: {.vote-explain}
+- **A:** nitko izvana ne dolazi do usluge Predaje izravno.
+- **B:** za svaki ID iz zahtjeva usluga provjeri smije li ga ovaj korisnik čitati.
+- **C:** ulaz odbija sumnjive i istekle tokene.
+:::
+
+::: {.notes}
+- **Priča:** Najčešći sigurnosni propust API-ja; ovaj put s ozbiljnom posljedicom (tuđi rad prije roka).
+
+- Glasanje 30 s; po jedan student brani svaki odgovor. Ne otkrivati odgovor.
+:::
+
+## Što trebamo znati da bismo odlučili?
+
+- Čime se razlikuju **autentikacija** i **autorizacija**?
+- Što nosi **token** i tko ga provjerava?
+- Zašto **mreža nije granica povjerenja**?
+- Što su **metrike**, **zapisi** i **tragovi** i kada koji?
+- Kako **obraniti dizajn** invarijantom, ispadom i dokazom?
+
+::: {.notes}
+- **Priča:** Pet pitanja čine plan zadnjeg predavanja.
+:::
+
+## Tko je, a što smije {.visual-definitions}
+
+::: {.definition number="12.1"}
+**Autentikacija** utvrđuje **tko** šalje zahtjev. **Autorizacija** odlučuje **smije li** taj subjekt izvesti ovu radnju nad ovim objektom. To su dvije odvojene provjere.
+:::
+
+- Zabluda iz 01: „mreža je automatski **sigurna**”.
+- **Nulto povjerenje (zero trust):** položaj u mreži ne daje povjerenje; provjera prije svakog pristupa.
+- U raspodijeljenom sustavu zahtjev prolazi kroz više usluga: tko provjerava, i gdje?
+
+::: {.notes}
+- **Priča:** Napadač koji uđe u jednu uslugu unutar mreže ne smije automatski dobiti sve ostale.
+
+- NIST SP 800-207: nulto povjerenje pretpostavlja da nema implicitnog povjerenja na temelju fizičkog ili mrežnog položaja; autentikacija i autorizacija su zasebne funkcije prije uspostave pristupa.
+
+Izvori: [NIST SP 800-207, Zero Trust Architecture](https://csrc.nist.gov/pubs/sp/800/207/final).
+:::
+
+## Token putuje sa zahtjevom {.visual-definitions}
+
+::: {.definition number="12.2"}
+**Token nositelja (bearer token)** dokazuje identitet svakome tko ga **posjeduje**. Potpisani token (JWT) nosi tvrdnje: **tko** (`sub`), **izdavatelj** (`iss`), **kome je namijenjen** (`aud`) i **do kada** vrijedi (`exp`).
+:::
+
+![](assets/token-flow.hr.svg){fig-alt="Student se prijavi kod izdavatelja i dobije token. Zahtjev s tokenom ide na ulaz, pa na Predaje; Predaje poziva Ocjene s vlastitim identitetom usluge. Token sadrži sub, iss, aud, exp, ulogu i potpis." height=330px}
+
+::: {.notes}
+- **Priča:** Usluga ne pita bazu korisnika za svaki zahtjev: provjeri potpis i tvrdnje u tokenu.
+
+- RFC 6750: tko ima token, može ga koristiti; zato samo preko TLS-a.
+
+- RFC 7519: token se ne smije prihvatiti nakon `exp`; primatelj koji nije u `aud` mora ga odbiti.
+
+Izvori: [RFC 6750](https://www.rfc-editor.org/rfc/rfc6750); [RFC 7519](https://www.rfc-editor.org/rfc/rfc7519).
+:::
+
+## Provjera ovlasti nad objektom
+
+![](assets/bola.hr.svg){fig-alt="Student 1042 traži predaju 7731 (svoju) i 7732 (tuđu). Bez provjere vlasnika usluga vraća obje; uz provjeru vlasnika vraća 7731, a za 7732 odgovara 403 zabranjeno." height=340px}
+
+**Svaka funkcija koja dobije ID od klijenta provjerava smije li ga ovaj korisnik koristiti.**
+
+::: {.notes}
+- **Priča:** OWASP to stavlja na prvo mjesto rizika za API-je (API1:2023, BOLA).
+
+- Nasumični ID-evi (GUID) otežavaju pogađanje, ali ne zamjenjuju provjeru.
+
+Izvori: [OWASP API Security Top 10 2023, API1](https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/).
+:::
+
+## Između usluga
+
+- Usluga ima **vlastiti identitet** (token usluge ili certifikat), ne samo adresu u mreži.
+- **Najmanje ovlasti:** Ocjene smiju čitati predaje, ne i brisati ih.
+- Token korisnika prosljeđujemo kad usluga radi **u ime korisnika**.
+- Promet između usluga šifriran (TLS), i unutar klastera.
+
+::: {.notes}
+- **Priča:** Gateway je prva provjera, ne jedina: zahtjev unutar mreže može doći i od kompromitirane usluge.
+
+- Međusobni TLS (mTLS) je čest način identiteta usluga; detalje ostavljamo za praksu.
+:::
+
+## Simulator: tko smije?
+
+```{=html}
+<div class="ac-widget"></div>
+<script src="assets/access.js"></script>
+```
+
+::: {.notes}
+- **Priča:** Uključujemo i isključujemo provjere i brojimo krive odluke.
+
+- Početno: ulaz provjerava token, Predaje vjeruje mreži. Tuđa predaja i zahtjev bez tokena iz mreže prolaze.
+
+- Uključiti provjeru u Predajama, isključiti povjerenje u mrežu: svih 6 ispravno.
+
+- Isključiti i ulaz: i dalje 6 ispravno. Provjera koja nosi sigurnost je u usluzi koja čuva podatak.
+:::
+
+## Tri izvora dokaza {.visual-definitions .dense-table}
+
+::: {.definition number="12.3"}
+**Uočljivost (observability)** je mogućnost da iz vanjskih signala sustava zaključimo što se u njemu dogodilo. Tri signala: **metrike**, **zapisi** i **tragovi**.
+:::
+
+| Signal | Što je | Odgovara na |
+|:---|:---|:---|
+| Metrika | broj kroz vrijeme (kašnjenje, greške, red) | **je li** nešto krivo i koliko |
+| Zapis (log) | događaj s detaljima, po usluzi | **što** je usluga napravila |
+| Trag | put jednog zahtjeva kroz usluge | **gdje** je zahtjev zapeo |
+
+::: {.notes}
+- **Priča:** Ni jedan signal nije dovoljan sam: metrika kaže da je loše, trag i zapis kažu zašto.
+
+- Zapisi i tragovi povezuju se istim ID-em traga u svakom zapisu.
+:::
+
+## Četiri zlatna signala
+
+- **Kašnjenje:** posebno za uspješne i za neuspjele zahtjeve.
+- **Promet:** zahtjeva u sekundi, predaja u minuti.
+- **Greške:** udio neuspjelih zahtjeva.
+- **Zasićenost:** koliko je resurs pun (red, CPU, veze na bazu).
+- **Uzbuna** na simptom koji korisnik osjeća, i to samo kad netko mora nešto napraviti.
+
+::: {.notes}
+- **Priča:** Ako mjerimo samo četiri stvari za uslugu koju koriste ljudi, mjerimo ove.
+
+- Google SRE: nadzor odgovara na dva pitanja, što je pokvareno i zašto; svaka uzbuna mora tražiti akciju; za uzbune prvenstveno simptomi.
+
+- Veza s 08: uzbuna kad se proračun pogrešaka troši prebrzo (brzina trošenja, burn rate).
+
+Izvori: [Google SRE, Monitoring Distributed Systems](https://sre.google/sre-book/monitoring-distributed-systems/); [SRE Workbook, Alerting on SLOs](https://sre.google/workbook/alerting-on-slos/).
+:::
+
+## Trag zahtjeva {.visual-definitions}
+
+::: {.definition number="12.4"}
+**Trag (trace)** je put jednog zahtjeva kroz sustav. Sastoji se od **raspona (span)**: svaki je jedan dio posla s imenom, početkom, trajanjem i roditeljem. ID traga putuje u zaglavlju `traceparent`.
+:::
+
+![](assets/trace-waterfall.hr.svg){fig-alt="Trag POST /predaje od 820 ms: Predaje spremi 740 ms, Baza INSERT 60 ms, Provjera plagijata 620 ms crveno, Obavijesti objavi 20 ms. Ispod je zaglavlje traceparent." height=340px}
+
+::: {.notes}
+- **Priča:** Bez traga vidimo spor zahtjev; s tragom vidimo koja usluga ga je usporila.
+
+- OpenTelemetry: raspon je jedinica posla; propagacija konteksta povezuje raspone različitih usluga u jedan trag.
+
+- W3C Trace Context: `traceparent` ima četiri polja: verziju, ID traga, ID roditelja i zastavice.
+
+Izvori: [OpenTelemetry, Traces](https://opentelemetry.io/docs/concepts/signals/traces/); [W3C Trace Context](https://www.w3.org/TR/trace-context/).
+:::
+
+## Simulator: trag zahtjeva
+
+```{=html}
+<div class="tr-widget"></div>
+<script src="assets/trace.js"></script>
+```
+
+::: {.notes}
+- **Priča:** Za svaku situaciju studenti pogađaju koji raspon objašnjava problem, pa kliknemo.
+
+- Spora provjera: Provjera plagijata 2,6 s, sinkrono.
+
+- Ponavljanja: tri isteka prema bazi, pa uspjeh; zahtjev je spor iako vraća 201.
+
+- „Predaja je nestala”: objava u red nije uspjela, a greška je progutana. Ovo je odgovor na studentovu prijavu sa zadatka.
+:::
+
+## Kako obraniti dizajn {.visual-definitions}
+
+::: {.definition number="12.5"}
+**Obrana dizajna** za svaku važnu **invarijantu** navodi **scenarij ispada** koji je ugrožava, **mehanizam** koji je čuva i **dokaz**: mjeru ili test koji pokazuje da vrijedi.
+:::
+
+![](assets/design-argument.hr.svg){fig-alt="Trokut: invarijanta (prihvaćena predaja nikad se ne gubi), scenarij ispada (radnik se sruši nakon upisa), dokaz (prihvaćene jednako pohranjene, svaki sat). Mehanizam: outbox i idempotentni potrošač." height=330px}
+
+::: {.notes}
+- **Priča:** Ovo je ishod predavanja i način na koji ćemo razgovarati na obrani projekta.
+
+- Dokaz ne mora biti metrika: može biti test s ubačenim ispadom (08, Chaos Monkey).
+:::
+
+## Primjer: predaja do roka {.dense-table}
+
+| Invarijanta | Ispad | Mehanizam | Dokaz |
+|:---|:---|:---|:---|
+| Prihvaćena predaja se ne gubi | rušenje nakon upisa (08) | WAL, outbox | prihvaćene = objavljene, po satu |
+| Predaja nakon roka se odbija | sat čvora kasni (05) | rok po vremenu baze, ne čvora | odstupanje sata po čvoru |
+| Isti događaj ne šalje dvije e-poruke | ponovna isporuka (10) | idempotentni potrošač | broj preskočenih duplikata |
+| Student vidi samo svoje predaje | tuđi ID u zahtjevu | provjera vlasnika (danas) | test pristupa, zapis odbijenih |
+
+::: {.notes}
+- **Priča:** Četiri retka iz četiri predavanja; ovako izgleda dobar odjeljak u prijavi projekta.
+
+- Pitati za svaki redak: koji bi broj na nadzornoj ploči prvi pokazao da invarijanta ne vrijedi?
+:::
+
+## Vježba: pregled dizajna u paru {.exercise-slide}
+
+Izaberite **jednu** situaciju i napišite invarijantu, ispad, mehanizam i dokaz:
+
+1. **Glasanje za najbolji projekt:** svaki student glasa jednom; glasovi na tri replike (06).
+2. **Rezervacija termina obrane:** termin ima 4 mjesta; dvije usluge (09).
+3. **Obavijest o ocjeni:** ocjena u ISVU-u, e-pošta preko reda (10).
+
+[Usporedba: koji je dokaz najteže izmjeriti i zašto?]{.fragment}
+
+::: {.notes}
+- **Priča:** Primjena ishoda predavanja na novu situaciju.
+
+- Rad u paru 4 minute, zatim dva para izlažu.
+
+- Očekivano za 1: jedinstveni ključ (student, natječaj) i jaka konzistentnost upisa; dokaz: broj glasova = broj jedinstvenih glasača.
+:::
+
+## Kolegij u jednoj tablici {.dense-table}
+
+| Predavanje | Pitanje koje postavljamo dizajnu |
+|:---|:---|
+| 01–02 | Koja je invarijanta i gdje su granice komponenti? |
+| 03–04 | Što ako poziv istekne? Kako nalazimo uslugu? |
+| 05–07 | Kojim redom, s kojom konzistentnošću, tko odlučuje? |
+| 08–09 | Što preživi rušenje? Što ako jedan korak ne uspije? |
+| 10–11 | Što ako poruka stigne dvaput? Gdje je vruća točka? |
+| 12 | Tko smije, i kako znamo da sve to vrijedi? |
+
+::: {.notes}
+- **Priča:** Pregled kolegija kao popis pitanja za pregled dizajna.
+:::
+
+## Natrag na početak: tuđa predaja
+
+| Odgovor | Što se događa |
+|:---|:---|
+| **A** Vatrozid | ne pomaže: student dolazi kroz ulaz, legitimno |
+| **B** Provjera vlasnika u Predajama | **da**: jedina usluga koja zna čija je predaja |
+| **C** Stroži token na ulazu | ne pomaže: token je ispravan, student je stvarno 1042 |
+
+**Autentikacija na ulazu, autorizacija nad objektom u usluzi koja ga čuva.**
+
+::: {.notes}
+- **Priča:** Zatvaramo uvodno pitanje.
+
+- Vratiti se na argumente iz glasanja.
+:::
+
+## 🔥 Kako napraviti nesiguran i neproziran sustav
+
+- „Unutar mreže smo, ne treba provjera.”
+- ID iz zahtjeva bez provjere vlasnika.
+- Token bez roka trajanja, poslan preko HTTP-a.
+- Zapisi bez ID-a traga: 12 usluga, 12 odvojenih priča.
+- Uzbuna na svaki CPU skok; nitko ne zna što napraviti.
+- Mjeriti samo prosjek kašnjenja.
+
+::: {.notes}
+- **Priča:** Suprotan primjer: kako današnje alate upotrijebiti krivo.
+:::
+
+## Sažetak
+
+- **Autentikacija** kaže tko je, **autorizacija** što smije; obje i unutar mreže.
+- **Token** nosi identitet; ovlast nad **objektom** provjerava usluga koja ga čuva.
+- **Metrike** kažu da je nešto krivo, **tragovi** i **zapisi** gdje i zašto.
+- **Četiri zlatna signala**; uzbuna na simptom.
+- Dizajn branimo **invarijantom**, **ispadom**, **mehanizmom** i **dokazom**.
+
+::: {.notes}
+- **Priča:** Pet ideja za sustav kojem se može vjerovati.
+
+- Pitati jednog studenta da obrani jednu invarijantu svog projekta u jednoj rečenici.
+:::
+
+## Za obranu projekta {.exercise-slide}
+
+Na obrani očekujemo za vaš sustav:
+
+1. Dvije do tri **invarijante** i komponentu koja ih čuva.
+2. Za svaku **scenarij ispada** iz kolegija (rušenje, kašnjenje, particija, duplikat).
+3. **Dokaz:** metriku, trag ili test s ubačenim ispadom.
+
+::: {.notes}
+- **Priča:** Umjesto izazova za sljedeće predavanje: priprema za obranu.
+
+- Uputiti na pravila obrane iz uvodnog predavanja (00).
+:::
+
+## Za vaš projekt: sigurnost i dokazi {.use-case-slide}
+
+U **prijavi projekta** pokažite:
+
+- tko se **prijavljuje** i gdje se provjerava **ovlast nad objektom**;
+- koje **metrike** i **tragove** bilježite i koji broj pokazuje da invarijanta vrijedi;
+- tablicu **invarijanta – ispad – mehanizam – dokaz**.
+
+::: {.notes}
+- **Priča:** Povezujemo zadnje predavanje s prijavom projekta.
+
+- Najčešće dovoljno: token, provjera vlasnika u svakoj ruti s ID-em, ID traga u zapisima, četiri zlatna signala.
+:::

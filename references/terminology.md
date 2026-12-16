@@ -104,6 +104,175 @@ Agent suggestions from the Croatian Lecture 04 draft; none is lecturer-approved.
 | upravitelj / radni čvor / zadatak | manager / worker node / task | Docker Swarm roles; a task is one container | provisional |
 | lažno uklanjanje | false removal | Live but paused instance removed after lease expiry | provisional |
 
+## Lecture 05 provisional terms (2026-12-09)
+
+Agent suggestions from the Croatian Lecture 05 slide draft; none is lecturer-approved.
+
+| Croatian term | English term | Context | Status |
+| --- | --- | --- | --- |
+| fizički sat / logički sat | physical clock / logical clock | Counts seconds / counts events | provisional |
+| pomak sata | clock drift | Definition 5.1: rate at which a clock runs fast or slow; ppm | provisional |
+| odstupanje satova | clock skew | Definition 5.1: difference between two clocks at one moment; also NTP offset θ | provisional |
+| prijestupna sekunda, razmazivanje | leap second, smearing | UTC corrections; Google 24-hour linear smear | provisional |
+| postupno usklađivanje / skok sata | slew / step | NTP clock correction; English kept in parentheses | provisional |
+| sat stvarnog vremena | time-of-day clock (wall clock) | `time.time()`; can jump | provisional |
+| monotoni sat | monotonic clock | `time.monotonic()`; only differences on one machine | provisional |
+| vremenska oznaka | timestamp | Physical, Lamport or vector | provisional |
+| pobjeđuje zadnji upis (LWW) | last write wins (LWW) | Cassandra conflict resolution | provisional |
+| dogodilo se prije (a → b) | happens-before | Definition 5.2 | provisional |
+| konkurentni događaji (a ∥ b) | concurrent events | Definition 5.3; consistent with „konkurentnost” (concurrency) | provisional |
+| uzročnost, uzročni poredak | causality, causal order | Potential causality via message chains | provisional |
+| Lamportov sat | Lamport clock | Definition 5.4 | provisional |
+| vektorski sat | vector clock | Definition 5.5 | provisional |
+| prostorno-vremenski dijagram | space-time diagram | Event lanes with messages | provisional |
+
+## Lecture 06 provisional terms (2026-12-09)
+
+Agent suggestions from the Croatian Lecture 06 slide draft; none is lecturer-approved.
+
+| Croatian term | English term | Context | Status |
+| --- | --- | --- | --- |
+| replikacija, replika | replication, replica | Definition 6.1 | provisional |
+| replikacija s vođom; vođa, sljedbenik | leader-based replication; leader, follower | Definition 6.2; PostgreSQL primary/standby | provisional |
+| dnevnik promjena (WAL) | write-ahead log (WAL) | Leader ships the log to followers | provisional |
+| sinkrona / asinkrona replikacija | synchronous / asynchronous replication | When the leader confirms a write | provisional |
+| zaostajanje replikacije | replication lag | Definition 6.3 | provisional |
+| zastarjelo čitanje | stale read | Definition 6.3 | provisional |
+| čitaj vlastite upise | read-your-writes | Definition 6.4 | provisional |
+| monotona čitanja | monotonic reads | Definition 6.4 | provisional |
+| jamstva čitanja / jamstva sesije | read guarantees / session guarantees | Terry et al. 1994 | provisional |
+| linearizabilnost, linearizabilan | linearizability, linearizable | Definition 6.5; not serializability (09) | provisional |
+| kvorum (čitanja, upisa) | (read, write) quorum | Definition 6.6; w + r > n | provisional |
+| anti-entropija | anti-entropy | Background repair between replicas | provisional |
+| konačna konzistentnost | eventual consistency | Definition 6.7 | provisional |
+| mrežna particija | network partition | CAP choice during a partition | provisional |
+
+## Lecture 07 provisional terms (2026-12-09)
+
+Agent suggestions from the Croatian Lecture 07 slide draft; none is lecturer-approved.
+
+| Croatian term | English term | Context | Status |
+| --- | --- | --- | --- |
+| konsenzus | consensus | Definition 7.1 | provisional |
+| ručna zamjena vođe | (manual) failover | Human promotes a follower | provisional |
+| replicirani dnevnik | replicated log (state machine replication) | Definition 7.2 | provisional |
+| totalno uređeno odašiljanje | total order broadcast | Equivalent to consensus; detail in 10 | provisional |
+| mandat | term (Raft) | Definition 7.3 | provisional |
+| kandidat | candidate | Raft role | provisional |
+| izbor vođe | leader election | Raft §5.2 | provisional |
+| istek izbora / otkucaj | election timeout / heartbeat | Raft timing | provisional |
+| dva vođe (split brain) | split brain | English kept in parentheses | provisional |
+| potvrđen unos | committed entry | Definition 7.4 | provisional |
+| ograničenje glasanja | election restriction | Raft §5.4.1 | provisional |
+| token ograde | fencing token | Kleppmann 2016; ties to lease (04) | provisional |
+| bizantski konsenzus | Byzantine consensus | Mentioned only | provisional |
+
+## Lecture 08 provisional terms (2026-12-09)
+
+Agent suggestions from the Croatian Lecture 08 slide draft; none is lecturer-approved. „Ispad” = failure follows the approved entry above.
+
+| Croatian term | English term | Context | Status |
+| --- | --- | --- | --- |
+| kvar | fault | Definition 8.1: a part does not work; distinct from ispad (failure) | provisional |
+| otpornost na kvarove | fault tolerance | Definition 8.1 | provisional |
+| jedinstvena točka ispada | single point of failure (SPOF) | Definition 8.1 | provisional |
+| dostupnost | availability | Definition 8.2 | provisional |
+| SLI, SLO, SLA | SLI, SLO, SLA | Kept as acronyms; mjera, cilj, ugovor | provisional |
+| proračun pogrešaka | error budget | Google SRE | provisional |
+| detektor ispada | failure detector | Definition 8.3 | provisional |
+| otkucaj | heartbeat | Also used in 07 | provisional |
+| zapis unaprijed (WAL) | write-ahead log | Definition 8.4; „dnevnik promjena (WAL)” in 06 | provisional |
+| transakcijski outbox, relej | transactional outbox, message relay | Definition 8.5 | provisional |
+| vrijeme vidljivosti | visibility timeout | SQS | provisional |
+| idempotentan potrošač | idempotent consumer | Outbox and queues | provisional |
+| kontrolna točka | checkpoint | Long jobs | provisional |
+| prekidač (strujnog kruga) | circuit breaker | Definition 8.6 | provisional |
+| zamjenski odgovor | fallback | Breaker open | provisional |
+| pregrada | bulkhead | Notes only | provisional |
+
+## Lecture 09 provisional terms (2026-12-09)
+
+Agent suggestions from the Croatian Lecture 09 slide draft; none is lecturer-approved.
+
+| Croatian term | English term | Context | Status |
+| --- | --- | --- | --- |
+| raspodijeljena transakcija | distributed transaction | Definition 9.1 | provisional |
+| atomarna potvrda | atomic commit | Definition 9.2 | provisional |
+| dvofazna potvrda (2PC) | two-phase commit (2PC) | Definition 9.3 | provisional |
+| koordinator, sudionik | coordinator, participant | 2PC roles | provisional |
+| pripremi / potvrdi / poništi | prepare / commit / abort | 2PC messages | provisional |
+| nesigurna transakcija | in-doubt transaction | Coordinator crash | provisional |
+| saga | saga | Definition 9.4 | provisional |
+| kompenzacija | compensating transaction | Semantic undo | provisional |
+| koreografija / orkestracija | choreography / orchestration | Saga coordination | provisional |
+| semantička brava („na čekanju”) | semantic lock | Saga countermeasure | provisional |
+| trajni tijek rada | durable workflow | Temporal | provisional |
+
+## Lecture 10 provisional terms (2026-12-10)
+
+Agent suggestions from the Croatian Lecture 10 slide draft; none is lecturer-approved.
+
+| Croatian term | English term | Context | Status |
+| --- | --- | --- | --- |
+| posrednik poruka | message broker | Definition 10.1 | provisional |
+| proizvođač / potrošač | producer / consumer | Messaging roles | provisional |
+| red (poruka) | queue | Competing consumers | provisional |
+| objavi-pretplati | publish-subscribe | Fan-out | provisional |
+| potvrda (ack) | acknowledgement | Definition 10.2 | provisional |
+| ponovna isporuka | redelivery | Ack missing | provisional |
+| isporuka barem jednom / najviše jednom | at-least-once / at-most-once delivery | Definition 10.3 | provisional |
+| otrovna poruka | poison message | Never processable | provisional |
+| red mrtvih poruka (DLQ) | dead-letter queue | SQS | provisional |
+| odašiljanje (FIFO, uzročno, totalno) | broadcast (FIFO, causal, total order) | Definition 10.4 | provisional |
+| zapisnik događaja | event log | Definition 10.5 | provisional |
+| particija, ključ, pomak | partition, key, offset | Kafka | provisional |
+| grupa potrošača | consumer group | Kafka | provisional |
+| zaostatak | consumer lag | Backpressure | provisional |
+| povratni pritisak | backpressure | Push vs pull | provisional |
+| guranje / povlačenje | push / pull | Delivery model | provisional |
+| tračanje | gossip (epidemic) protocol | Broadcast without a broker | provisional |
+
+## Lecture 11 provisional terms (2026-12-10)
+
+Agent suggestions from the Croatian Lecture 11 slide draft; none is lecturer-approved.
+
+| Croatian term | English term | Context | Status |
+| --- | --- | --- | --- |
+| particioniranje, particija (podataka) | partitioning (sharding), partition (shard) | Definition 11.1; clashes with „mrežna particija” | provisional |
+| ključ particije | partition key | Definition 11.1 | provisional |
+| po rasponu / raspršivanjem | range / hash partitioning | Placement | provisional |
+| vruća particija | hotspot, hot partition | Definition 11.2 | provisional |
+| dijeljenje pisanja (sufiks) | write sharding | DynamoDB | provisional |
+| konzistentno raspršivanje | consistent hashing | Definition 11.3 | provisional |
+| prsten, oznaka | hash ring, token | Cassandra | provisional |
+| virtualni čvor | virtual node (vnode) | Cassandra | provisional |
+| utor | hash slot | Redis Cluster | provisional |
+| preraspodjela | rebalancing / resharding | Adding nodes | provisional |
+| predmemorija uz aplikaciju | cache-aside | Definition 11.4 | provisional |
+| promašaj (predmemorije) | cache miss | Cache-aside | provisional |
+| usko grlo | bottleneck | Moving bottleneck | provisional |
+
+## Lecture 12 provisional terms (2026-12-10)
+
+Agent suggestions from the Croatian Lecture 12 slide draft; none is lecturer-approved.
+
+| Croatian term | English term | Context | Status |
+| --- | --- | --- | --- |
+| autentikacija / autorizacija | authentication / authorization | Definition 12.1 | provisional |
+| nulto povjerenje | zero trust | NIST SP 800-207 | provisional |
+| token nositelja | bearer token | Definition 12.2 | provisional |
+| tvrdnja (u tokenu) | claim | JWT sub, iss, aud, exp | provisional |
+| ulaz (gateway) | API gateway | Token check at the edge | provisional |
+| provjera ovlasti nad objektom | object-level authorization | OWASP API1:2023 (BOLA) | provisional |
+| najmanje ovlasti | least privilege | Service permissions | provisional |
+| uočljivost | observability | Definition 12.3 | provisional |
+| metrika, zapis, trag | metric, log, trace | Three signals | provisional |
+| raspon (traga) | span | Definition 12.4 | provisional |
+| četiri zlatna signala: kašnjenje, promet, greške, zasićenost | four golden signals: latency, traffic, errors, saturation | Google SRE | provisional |
+| uzbuna | alert, page | Alert on symptoms | provisional |
+| brzina trošenja (proračuna pogrešaka) | burn rate | SLO alerting | provisional |
+| obrana dizajna | design argument / justification | Definition 12.5 | provisional |
+
 ## Confirmed English teaching preferences
 
 Additional provisional terms used in the synchronized Lecture 01 draft:
